@@ -1,0 +1,50 @@
+---
+/**
+ * Button / link that shows only its icon on desktop and grows out to the left
+ * on hover or keyboard focus, revealing its label (styles: .reveal in global.css).
+ * Its full width is reserved by an invisible expanded copy, so nothing nearby moves.
+ * Phones and touch screens always show the label.
+ *
+ * Any other attribute (data-*, aria-*, …) goes on the real button / link.
+ */
+import Icon, { type IconName } from "./Icon.astro";
+
+interface Props {
+  icon: IconName;
+  label: string;
+  variant?: "primary" | "outline" | "ghost";
+  size?: "sm";
+  /** a link instead of a button */
+  href?: string;
+  /** opens in a new tab */
+  external?: boolean;
+  /** classes for the outer slot (layout: width, alignment) */
+  class?: string;
+  [attr: string]: unknown;
+}
+const { icon, label, variant = "ghost", size, href, external = false, class: cls, slot: _slot, ...rest } = Astro.props;
+const btn = ["btn", `btn--${variant}`, size && `btn--${size}`, "reveal"];
+const iconSize = size === "sm" ? 16 : 18;
+// the parent's scoped-style marker must reach the outer slot too, so a passed `class` still matches
+const scope = Object.fromEntries(Object.entries(rest).filter(([k]) => k.startsWith("data-astro-cid")));
+---
+
+<span class:list={["reveal-slot", cls]} {...scope}>
+  <span class:list={[...btn, "reveal--ghost"]} aria-hidden="true">
+    <Icon name={icon} size={iconSize} /><span class="reveal__label"><span>{label}</span></span>
+  </span>
+  {
+    href ? (
+      <a class:list={btn} href={href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined} {...rest}>
+        <Icon name={icon} size={iconSize} />
+        <span class="reveal__label"><span>{label}</span></span>
+        {external && <span class="sr-only">(opens in a new tab)</span>}
+      </a>
+    ) : (
+      <button class:list={btn} type="button" {...rest}>
+        <Icon name={icon} size={iconSize} />
+        <span class="reveal__label"><span>{label}</span></span>
+      </button>
+    )
+  }
+</span>

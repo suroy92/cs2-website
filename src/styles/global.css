@@ -138,6 +138,41 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .btn--ghost:hover { border-color: var(--lilac); background: rgba(123, 92, 224, 0.12); }
 .btn--sm { min-height: 36px; padding: 8px 12px; font-size: 0.875rem; }
 
+/* ---------- Reveal: icon only on desktop, the whole thing grows out to the LEFT on hover ----------
+   Markup: [icon][.reveal__label > span]. The right edge stays put and the label opens
+   between the icon and it. Nav items grow in place (the menu is right-aligned); buttons
+   in the page sit in a .reveal-slot that already reserves their full width (an invisible
+   expanded copy), so nothing around them moves. Touch screens / phones keep full labels. */
+.reveal__label { display: inline-grid; }
+.reveal__label > span { min-width: 0; overflow: hidden; white-space: nowrap; }
+.reveal-slot { display: inline-flex; }
+.reveal-slot > .reveal { flex: 1 1 auto; }
+.reveal--ghost { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 640px) {
+  .reveal { gap: 0; }
+  .btn.reveal { padding-inline: 13px; }
+  .btn--sm.reveal { padding-inline: 10px; }
+  .reveal__label {
+    grid-template-columns: 0fr;
+    margin-left: 0;
+    transition: grid-template-columns 220ms var(--ease), margin-left 220ms var(--ease);
+  }
+  .reveal:hover .reveal__label,
+  .reveal:focus-visible .reveal__label,
+  .reveal.is-active .reveal__label,
+  .reveal--ghost .reveal__label { grid-template-columns: 1fr; margin-left: 8px; }
+
+  .reveal-slot { display: inline-grid; justify-items: end; align-items: center; }
+  .reveal-slot > * { grid-area: 1 / 1; }
+  .reveal-slot > .reveal { flex: none; }
+  .reveal--ghost { display: inline-flex; visibility: hidden; pointer-events: none; }
+}
+/* A short, small movement: kept even with OS animations off (the global rule above
+   would otherwise make it snap). */
+@media (prefers-reduced-motion: reduce) {
+  .reveal__label { transition-duration: 200ms !important; }
+}
+
 /* ---------- Chip ---------- */
 .chip {
   display: inline-flex; align-items: center; gap: 6px;

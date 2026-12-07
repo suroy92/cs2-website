@@ -16,7 +16,7 @@ import VideoCard from "../components/VideoCard.astro";
 import LinkCard from "../components/LinkCard.astro";
 import Footer from "../components/Footer.astro";
 import PanelRouter from "../components/PanelRouter.astro";
-import Icon from "../components/Icon.astro";
+import RevealButton from "../components/RevealButton.astro";
 import {
   profile,
   tabs,
@@ -103,10 +103,7 @@ const navItems = [
           </div>
           {youtubeUrl && (
             <p class="more">
-              <a class="btn btn--ghost" href={youtubeUrl} target="_blank" rel="noopener noreferrer">
-                More on YouTube <Icon name="external" size={16} />
-                <span class="sr-only">(opens in a new tab)</span>
-              </a>
+              <RevealButton icon="video" label="More on YouTube" href={youtubeUrl} external />
             </p>
           )}
         </div>

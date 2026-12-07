@@ -3,17 +3,20 @@
  * Sticky nav. Transparent over the intro; frosted once you scroll.
  * Mobile (<640px): hamburger toggles a dropdown panel.
  */
-import Icon from "./Icon.astro";
+import Icon, { type IconName } from "./Icon.astro";
 
 interface Props {
   handle: string;
   /** href is "#section" on the home page, or a page path like "/sens" */
-  items: { href: string; label: string; current?: boolean }[];
+  items: { href: string; label: string; icon?: IconName; current?: boolean }[];
   /** prefix for home-page anchors when this nav is shown on another page (e.g. "/") */
   home?: string;
 }
 const { handle, items, home = "" } = Astro.props;
 const link = (href: string) => (href.startsWith("#") ? `${home}${href}` : href);
+// Desktop shows only the icon; hovering grows the item out to the left, revealing the label.
+const ICON_BY_HREF: Record<string, IconName> = { "#about": "user", "#settings": "crosshair", "#gear": "mouse", "#videos": "video", "#links": "link" };
+const iconFor = (it: Props["items"][number]): IconName => it.icon ?? ICON_BY_HREF[it.href] ?? "external";
 
 // Split "metron1x" → "metron" + "1x" so the suffix can be red, like the wordmark.
 const m = /^(.*?)(1x)$/i.exec(handle);
@@ -35,8 +38,9 @@ const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
     <ul class="nav__menu" id="nav-menu" data-nav-menu>
       {items.map((it) => (
         <li>
-          <a class:list={["nav__link", { "is-active": it.current }]} href={link(it.href)} aria-current={it.current ? "page" : undefined}>
-            {it.label}
+          <a class:list={["nav__link", "reveal", { "is-active": it.current }]} href={link(it.href)} aria-current={it.current ? "page" : undefined}>
+            <Icon name={iconFor(it)} size={18} />
+            <span class="reveal__label"><span>{it.label}</span></span>
           </a>
         </li>
       ))}
@@ -84,8 +88,10 @@ const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
     gap: 4px;
   }
   .nav__link {
-    display: block;
-    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
     border-radius: 8px;
     font-size: 0.9375rem;
     font-weight: 500;
@@ -94,7 +100,12 @@ const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
     text-shadow: 0 1px 10px rgba(10, 11, 34, 0.7);
     transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease);
   }
+  .nav__link :global(svg) { flex: none; filter: drop-shadow(0 1px 6px rgba(10, 11, 34, 0.7)); }
   .nav__link:hover { color: var(--cream); background: rgba(185, 166, 255, 0.1); }
+  /* desktop, icon-only: a square button until it grows */
+  @media (hover: hover) and (pointer: fine) and (min-width: 640px) {
+    .nav__link { padding: 9px 10px; gap: 0; }
+  }
   .nav__link.is-active { color: var(--cream); box-shadow: inset 0 -2px 0 var(--moon-red); border-radius: 8px 8px 2px 2px; }
 
   .nav__toggle {

@@ -4,7 +4,7 @@
  * Keyboard: ←/→ move between tabs, Home/End jump, Tab moves into the panel.
  * Tabs/rows arrive pre-filtered from lib/content.ts (unknown values never render).
  */
-import Icon from "./Icon.astro";
+import RevealButton from "./RevealButton.astro";
 import CrosshairPreview from "./CrosshairPreview.astro";
 import SectionHeading from "./SectionHeading.astro";
 import type { Tab } from "../lib/content";
@@ -74,9 +74,7 @@ const launchGroups = (s: string): string[] => {
               <div class="st__xh-preview">
                 <CrosshairPreview {...crosshair}>
                   {crosshairCode && (
-                    <button slot="action" class="btn btn--primary btn--sm st__xh-copy" type="button" data-copy={crosshairCode} data-copy-msg="Crosshair code copied">
-                      <Icon name="copy" size={16} /> Copy crosshair code
-                    </button>
+                    <RevealButton slot="action" class="st__xh-copy" variant="primary" size="sm" icon="copy" label="Copy crosshair code" data-copy={crosshairCode} data-copy-msg="Crosshair code copied" />
                   )}
                 </CrosshairPreview>
               </div>
@@ -95,9 +93,7 @@ const launchGroups = (s: string): string[] => {
           ) : t.id === "launch" && t.code ? (
             <div class="codeblock">
               <pre><code>{launchGroups(t.code).map((g, i) => (<>{i > 0 && " "}<span class="codeblock__tok">{g}</span></>))}</code></pre>
-              <button class="btn btn--ghost btn--sm codeblock__copy" type="button" data-copy={t.code} data-copy-msg="Launch options copied">
-                <Icon name="copy" size={16} /> Copy
-              </button>
+              <RevealButton class="codeblock__copy" size="sm" icon="copy" label="Copy" data-copy={t.code} data-copy-msg="Launch options copied" />
             </div>
           ) : t.id === "binds" ? (
             <dl class="kv">
@@ -121,9 +117,7 @@ const launchGroups = (s: string): string[] => {
               {t.id === "mouse" && (
                 <div class="st__cta">
                   <p>Find your ideal sensitivity: test any CS2 sens 1-to-1 in your browser.</p>
-                  <a class="btn btn--primary btn--sm st__cta-btn" href={sensHref}>
-                    Open sensitivity tester <Icon name="external" size={16} />
-                  </a>
+                  <RevealButton class="st__cta-btn" variant="primary" size="sm" icon="mouse" label="Open sensitivity tester" href={sensHref} />
                   <span class="st__cta-mobile">Available on desktop</span>
                 </div>
               )}
@@ -133,9 +127,7 @@ const launchGroups = (s: string): string[] => {
       ))}
 
       <div class="st__foot">
-        <button class="btn btn--ghost btn--sm" type="button" data-autoexec={autoexec} data-filename="autoexec.cfg">
-          <Icon name="download" size={16} /> Download autoexec.cfg
-        </button>
+        <RevealButton size="sm" icon="download" label="Download autoexec.cfg" data-autoexec={autoexec} data-filename="autoexec.cfg" />
       </div>
     </div>
   </div>

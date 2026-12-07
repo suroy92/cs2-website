@@ -14,6 +14,7 @@
  *  Edit, save, and the dev server reloads instantly.
  */
 import type { Profile } from "../lib/types";
+import avatarImg from "../assets/avatar.png";
 
 export const profile: Profile = {
   handle: "metron1x",
@@ -28,7 +29,7 @@ export const profile: Profile = {
     "Shipping clips when the aim feels right.",
     "Both get pushed before midnight.",
   ],
-  avatar: "https://avatars.fastly.steamstatic.com/77df7851b64f84e1639cadab4db4a72ac8996b62_full.jpg",
+  avatar: avatarImg, // src/assets/avatar.png (resized + converted to AVIF/WebP at build time)
   steamId64: "76561197961132406",
 
   stats: {

@@ -11,7 +11,8 @@ export interface Profile {
   role?: string;
   /** one string per paragraph */
   bio: string | string[];
-  avatar: string;
+  /** an imported image (src/assets/…), or an image URL */
+  avatar: ImageMetadata | string;
   steamId64?: string;
   stats: { cs2Hours: number; steamLevel?: number; playingSince: number; apexHours?: number };
   /** One URL, or a list for several accounts (first = main, the rest get an "Alt account" tag). */
