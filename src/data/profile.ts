@@ -100,8 +100,8 @@ export const profile: Profile = {
   binds: [{ action: "Jump throw", key: "TODO" }],
 
   gear: [
-    { category: "Mouse", name: "MCHOSE L7 Ultra", url: "https://www.genesispc.in/products/mchose-l7" },
-    { category: "Keyboard", name: "Xinmeng X URX Zero68", note: "Hall Effect", url: "https://urx.co.in/products/zero68-he" },
+    { category: "Mouse", name: "ATK Blazing Sky F1 V3 Series Esports Wireless Mouse", url: "https://www.genesispc.in/products/atk-blazing-sky-f1-v3-series-esports-wireless-mouse?variant=67887531229237" },
+    { category: "Keyboard", name: "ATK RS6 Air Esports Hall Effect Keyboard", note: "Hall Effect", url: "https://www.genesispc.in/products/atk-rs6-air?variant=44857460097077" },
     {
       category: "Mousepad",
       name: "Xraypad Unique Heavy Bee Esports Mousepad - SOFT",
