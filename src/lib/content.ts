@@ -287,8 +287,12 @@ const prettyUrl = (u: string) => {
 /** All valid URLs for a link type. A list means several accounts: the first is the main one. */
 const urlsFor = (k: LinkKey): string[] => [profile.links[k] ?? []].flat().filter(knownUrl);
 
-/** One card per URL; same-type cards stay next to each other. Extra accounts get an "Alt account" tag. */
-export const links = (Object.keys(LINK_META) as LinkKey[]).flatMap((k) =>
+/**
+ * One card per URL; same-type cards stay next to each other. Extra accounts get an "Alt account" tag.
+ * YouTube is left out while the Videos section shows (its "More on YouTube" button covers it).
+ */
+const linkKeys = (Object.keys(LINK_META) as LinkKey[]).filter((k) => !(k === "youtube" && videos.length > 0));
+export const links = linkKeys.flatMap((k) =>
   urlsFor(k).map((url, i) => ({
     key: k,
     url,
