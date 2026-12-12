@@ -88,7 +88,7 @@ const avatarUrl =
         "@type": "Person",
         name: profile.handle,
         alternateName: profile.displayName,
-        description: [profile.bio].flat().join(" "),
+        description: profile.tagline,
         image: avatarUrl,
         sameAs: Object.values(profile.links).flat().filter((u) => u && !/todo/i.test(u)),
       },

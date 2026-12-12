@@ -1,6 +1,6 @@
 # metron1x — personal CS2 site
 
-A single-page, fully static site for my Counter-Strike 2 settings, gear, rig, videos and profile links. It's built with **Astro**, plain CSS and a few kilobytes of vanilla JS.
+A single-page, fully static site for my Counter-Strike 2 settings, gear, PC and videos, with my profiles and socials in the footer. It's built with **Astro**, plain CSS and a few kilobytes of vanilla JS.
 
 ```bash
 npm install
@@ -87,7 +87,9 @@ Uncomment or add `faceit`, `leetify`, `twitch`, `x` or `discord` under `links`. 
 
 ## Page navigation (no scrolling)
 
-Each section is a full-screen **page**: Home → About → Settings → Gear → Videos (once you add some) → Links. Moving forward, the current page fades out upward and the next one fades in from below. Going back reverses it, and with reduced motion turned on it's a quick crossfade.
+Each section is a full-screen **page**: Home → Settings → Gear → Videos (once you add some). The footer is a bar fixed to the bottom of the screen on every page (copyright and a labelled logo link for every account in `profile.links`); on the last page a round back-to-top button appears above it on the right. Moving forward, the current page fades out upward and the next one fades in from below. Going back reverses it, and with reduced motion turned on it's a quick crossfade.
+
+- **Greytone:** past the first screen the whole palette fades to neutral greys and the background art to greyscale; only the red accent keeps its colour (plus the crosshair preview and video thumbnails, which are never filtered). Going back to Home brings the colour back. The grey values live in [`src/styles/tokens.css`](src/styles/tokens.css).
 
 - **Ways to move:** nav links, buttons, the mouse wheel or trackpad, a vertical swipe on touch screens, Page Up/Down (and ↑/↓), and the dots on the right edge on desktop.
 - **Long pages:** a page taller than the screen (mostly on phones) scrolls inside itself first. The wheel or swipe only turns the page once you're at its top or bottom edge.
@@ -177,8 +179,8 @@ src/
   styles/tokens.css       ← palette, fonts, spacing
   styles/global.css       ← base styles, cards, buttons, chips, toast
   layouts/Base.astro      ← <head>, SEO/OG tags, background, petals
-  components/             ← Nav, Intro, Background, AboutStrip, StatStrip, SettingsTabs, CrosshairPreview,
-                            GearGrid, RigRow, VideoCard, LinkCard, Footer, SectionHeading, Petals, Icon
+  components/             ← Nav, Intro, Background, SettingsTabs, CrosshairPreview, GearColumns,
+                            VideoCard, Footer, BrandIcon, RevealButton, SectionHeading, Petals, Icon
   pages/index.astro       ← assembles the page
 scripts/prepare-images.mjs ← phone slices, sky colors, apple-touch-icon.png
 design/                   ← OG template + original artwork (not shipped)

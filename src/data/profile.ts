@@ -19,16 +19,8 @@ import avatarImg from "../assets/avatar.png";
 export const profile: Profile = {
   handle: "metron1x",
   displayName: "♕ metron1x™",
-  badge: "Ancient Artifact",
-  tagline: "CS veteran since 2002",
-  role: "Full-time developer · Part-time gamer",
-  // Short lines shown under the role in the About section (one per line).
-  bio: [
-    "Coder by day, gamer by night,", // first line is shown bold, as the headline
-    "Shipping features when the deadline's tight,",
-    "Shipping clips when the aim feels right.",
-    "Both get pushed before midnight.",
-  ],
+  // shown under the wordmark on the first screen (and the start of the page description)
+  tagline: "Programmer by day, Clip farmer by night",
   avatar: avatarImg, // src/assets/avatar.png (resized + converted to AVIF/WebP at build time)
   steamId64: "76561197961132406",
 
@@ -50,7 +42,10 @@ export const profile: Profile = {
       "https://csstats.gg/player/76561199173350861", // alt
     ],
     youtube: "https://www.youtube.com/@metronix9",
-    // optional — add any of these and a link card appears:
+    facebook: "https://www.facebook.com/metronix9", // e.g. "https://www.facebook.com/yourname"
+    instagram: "https://www.instagram.com/metronix9/", // e.g. "https://www.instagram.com/yourname"
+    github: "https://github.com/suroy92",
+    // optional — add any of these and a footer link appears:
     // faceit: "https://www.faceit.com/en/players/...",
     // leetify: "https://leetify.com/app/profile/...",
     // twitch: "https://twitch.tv/...",
@@ -121,6 +116,7 @@ export const profile: Profile = {
     { part: "CPU", name: "AMD Ryzen 7 5800X3D" },
     { part: "GPU", name: "NVIDIA RTX 3060 Ti" },
     { part: "RAM", name: "32GB" },
+    { part: "Motherboard", name: "MSI MAG B550 TOMAHAWK MAX WIFI" }, // e.g. "MSI B550 Tomahawk" (hidden until filled in)
   ],
 
   // Paste the 11-character ID from a YouTube URL:

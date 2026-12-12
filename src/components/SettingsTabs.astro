@@ -184,7 +184,7 @@ const launchGroups = (s: string): string[] => {
     white-space: nowrap;
     transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease);
   }
-  .st__tab:hover { color: var(--text); background: rgba(185, 166, 255, 0.08); }
+  .st__tab:hover { color: var(--text); background: color-mix(in srgb, var(--lilac) 8%, transparent); }
   .st__tab[aria-selected="true"] {
     color: var(--cream);
     background: rgba(232, 38, 59, 0.12);
@@ -255,7 +255,7 @@ const launchGroups = (s: string): string[] => {
     border-radius: 6px;
     border: 1px solid var(--border-strong);
     border-bottom-width: 3px;
-    background: rgba(10, 11, 34, 0.5);
+    background: color-mix(in srgb, var(--bg-deep) 50%, transparent);
   }
 
   /* Crosshair tab layout */
@@ -289,7 +289,7 @@ const launchGroups = (s: string): string[] => {
     padding: 8px 8px 8px 0;
     border-radius: 10px;
     border: 1px solid var(--border);
-    background: rgba(6, 7, 22, 0.7);
+    background: color-mix(in srgb, color-mix(in srgb, var(--bg-deep) 60%, black) 70%, transparent);
   }
   .codeblock pre {
     flex: 1;

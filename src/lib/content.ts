@@ -264,6 +264,9 @@ const LINK_META: Record<LinkKey, { label: string; hint?: string }> = {
   steam: { label: "Steam" },
   csstats: { label: "CSStats", hint: "Check the evidence" },
   youtube: { label: "YouTube" },
+  facebook: { label: "Facebook" },
+  instagram: { label: "Instagram" },
+  github: { label: "GitHub" },
   faceit: { label: "FACEIT" },
   leetify: { label: "Leetify" },
   twitch: { label: "Twitch" },
@@ -287,16 +290,13 @@ const prettyUrl = (u: string) => {
 /** All valid URLs for a link type. A list means several accounts: the first is the main one. */
 const urlsFor = (k: LinkKey): string[] => [profile.links[k] ?? []].flat().filter(knownUrl);
 
-/**
- * One card per URL; same-type cards stay next to each other. Extra accounts get an "Alt account" tag.
- * YouTube is left out while the Videos section shows (its "More on YouTube" button covers it).
- */
-const linkKeys = (Object.keys(LINK_META) as LinkKey[]).filter((k) => !(k === "youtube" && videos.length > 0));
-export const links = linkKeys.flatMap((k) =>
+/** One entry per URL (footer icons), in LINK_META order. Extra accounts are marked as alts. */
+export const links = (Object.keys(LINK_META) as LinkKey[]).flatMap((k) =>
   urlsFor(k).map((url, i) => ({
     key: k,
     url,
     label: LINK_META[k].label,
+    alt: i > 0,
     hint: i === 0 ? LINK_META[k].hint : "Alt account",
     display: prettyUrl(url),
   })),

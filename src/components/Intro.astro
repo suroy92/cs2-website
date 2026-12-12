@@ -2,18 +2,16 @@
 /**
  * Intro — first screen. The background scene is behind the whole site,
  * so this is just the wordmark (HTML, echoing the original logo: heavy
- * italic cream type, red "1x", speed-line streaks), the tagline, two
- * CTAs and a scroll cue, sitting in the calm sky in the middle.
+ * italic cream type, red "1x", speed-line streaks), the tagline and a
+ * scroll cue, sitting in the calm sky in the middle.
  */
-import Icon from "./Icon.astro";
-
 interface Props {
   tagline: string;
   handle: string;
-  steamUrl: string | null;
-  showSettings: boolean;
+  /** where the scroll cue leads (the next page); no cue without one */
+  next?: string;
 }
-const { tagline, handle, steamUrl, showSettings } = Astro.props;
+const { tagline, handle, next } = Astro.props;
 
 const m = /^(.*?)(1x)$/i.exec(handle);
 const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
@@ -29,26 +27,14 @@ const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
     <p class="intro__tagline techno">
       <span class="intro__tick" aria-hidden="true"></span>{tagline}
     </p>
-
-    <div class="intro__ctas">
-      {showSettings && (
-        <a class="btn btn--primary" href="#settings">
-          <Icon name="crosshair" /> View settings
-        </a>
-      )}
-      {steamUrl && (
-        <a class="btn btn--outline" href={steamUrl} target="_blank" rel="noopener noreferrer">
-          Steam profile <Icon name="external" size={16} />
-          <span class="sr-only">(opens in a new tab)</span>
-        </a>
-      )}
-    </div>
   </div>
 
-  <a class="intro__cue" href="#about">
-    <span class="intro__mouse" aria-hidden="true"><span class="intro__wheel"></span></span>
-    <span class="techno intro__cue-label">Scroll</span>
-  </a>
+  {next && (
+    <a class="intro__cue" href={next}>
+      <span class="intro__mouse" aria-hidden="true"><span class="intro__wheel"></span></span>
+      <span class="techno intro__cue-label">Scroll</span>
+    </a>
+  )}
 </section>
 
 <style>
@@ -89,14 +75,14 @@ const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
     color: var(--cream);
     text-shadow:
       -0.025em 0 0 rgba(232, 38, 59, 0.45),
-      0.02em 0 0 rgba(123, 92, 224, 0.45),
-      0 0.05em 0.35em rgba(10, 11, 34, 0.75);
+      0.02em 0 0 color-mix(in srgb, var(--violet) 45%, transparent),
+      0 0.05em 0.35em color-mix(in srgb, var(--bg-deep) 75%, transparent);
   }
   .wm__tail {
     color: var(--moon-red);
     text-shadow:
       0 0 0.25em rgba(232, 38, 59, 0.55),
-      0 0.05em 0.35em rgba(10, 11, 34, 0.75);
+      0 0.05em 0.35em color-mix(in srgb, var(--bg-deep) 75%, transparent);
   }
   /* Speed-line streaks on both sides, like the original logo */
   .wm__text::before,
@@ -107,15 +93,15 @@ const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
     bottom: 0;
     width: 0.7em;
     background:
-      linear-gradient(90deg, transparent, rgba(245, 230, 211, 0.85)) 0 34% / 100% 0.045em no-repeat,
+      linear-gradient(90deg, transparent, color-mix(in srgb, var(--cream) 85%, transparent)) 0 34% / 100% 0.045em no-repeat,
       linear-gradient(90deg, transparent, rgba(232, 38, 59, 0.9)) 100% 56% / 65% 0.03em no-repeat,
-      linear-gradient(90deg, transparent, rgba(245, 230, 211, 0.45)) 100% 74% / 40% 0.03em no-repeat;
+      linear-gradient(90deg, transparent, color-mix(in srgb, var(--cream) 45%, transparent)) 100% 74% / 40% 0.03em no-repeat;
     pointer-events: none;
   }
   .wm__text::before { right: 100%; }
   .wm__text::after { left: 100%; transform: scaleX(-1); }
 
-  /* ---------- Tagline + CTAs ---------- */
+  /* ---------- Tagline ---------- */
   .intro__tagline {
     display: inline-flex;
     align-items: center;
@@ -126,7 +112,7 @@ const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
     letter-spacing: 0.12em;
     padding: 6px 14px;
     border-radius: 999px;
-    background: rgba(10, 11, 34, 0.5);
+    background: color-mix(in srgb, var(--bg-deep) 50%, transparent);
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
     border: 1px solid var(--border);
@@ -137,19 +123,12 @@ const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
     background: var(--moon-red);
     box-shadow: 0 4px 0 -0.5px rgba(232, 38, 59, 0.5);
   }
-  .intro__ctas {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 12px;
-    margin-top: 4px;
-  }
 
   /* ---------- Scroll cue ---------- */
   .intro__cue {
     position: absolute;
     left: 50%;
-    bottom: 20px;
+    bottom: calc(var(--footer-h, 0px) + 16px); /* above the fixed footer */
     transform: translateX(-50%);
     display: flex;
     flex-direction: column;
@@ -159,9 +138,9 @@ const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
     border-radius: 12px;
     color: var(--cream);
     text-decoration: none;
-    background: rgba(10, 11, 34, 0.35);
+    background: color-mix(in srgb, var(--bg-deep) 35%, transparent);
   }
-  .intro__cue:hover { background: rgba(10, 11, 34, 0.6); }
+  .intro__cue:hover { background: color-mix(in srgb, var(--bg-deep) 60%, transparent); }
   .intro__mouse {
     width: 22px;
     height: 34px;

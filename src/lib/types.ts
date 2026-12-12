@@ -1,21 +1,28 @@
 /** Shape of src/data/profile.ts. Optional fields can simply be omitted. */
 
-export type LinkKey = "steam" | "csstats" | "youtube" | "faceit" | "leetify" | "twitch" | "x" | "discord";
+export type LinkKey =
+  | "steam"
+  | "csstats"
+  | "youtube"
+  | "facebook"
+  | "instagram"
+  | "github"
+  | "faceit"
+  | "leetify"
+  | "twitch"
+  | "x"
+  | "discord";
 
 export interface Profile {
   handle: string;
   displayName: string;
-  badge?: string;
+  /** the line under the wordmark on the first screen */
   tagline: string;
-  /** short line under the name, e.g. "Full-time developer · Part-time gamer" */
-  role?: string;
-  /** one string per paragraph */
-  bio: string | string[];
-  /** an imported image (src/assets/…), or an image URL */
+  /** an imported image (src/assets/…), or an image URL (used in search engines' profile data) */
   avatar: ImageMetadata | string;
   steamId64?: string;
   stats: { cs2Hours: number; steamLevel?: number; playingSince: number; apexHours?: number };
-  /** One URL, or a list for several accounts (first = main, the rest get an "Alt account" tag). */
+  /** One URL, or a list for several accounts (first = main, the rest are labelled "alt"). Shown in the footer. */
   links: Partial<Record<LinkKey, string | string[]>>;
   mouse: {
     dpi: number;

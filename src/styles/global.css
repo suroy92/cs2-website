@@ -70,7 +70,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 }
 
 .section { position: relative; padding-block: var(--section-y); }
-.section--tint { background: linear-gradient(180deg, transparent, rgba(20, 20, 61, 0.55) 18%, rgba(20, 20, 61, 0.55) 82%, transparent); }
+.section--tint { background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--bg-indigo) 55%, transparent) 18%, color-mix(in srgb, var(--bg-indigo) 55%, transparent) 82%, transparent); }
 
 /* ---------- Type helpers ---------- */
 /* small techno labels (Exo 2) — categories, tags, badges, the role line */
@@ -132,10 +132,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .btn svg { width: 18px; height: 18px; flex: none; }
 .btn--primary { background: var(--moon-red-fill); color: #fff; box-shadow: 0 8px 30px -10px rgba(232, 38, 59, 0.7); }
 .btn--primary:hover { background: #e02238; transform: translateY(-1px); box-shadow: 0 10px 36px -8px rgba(232, 38, 59, 0.8); }
-.btn--outline { border-color: rgba(245, 230, 211, 0.45); color: var(--cream); background: rgba(10, 11, 34, 0.35); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.btn--outline:hover { border-color: var(--cream); background: rgba(10, 11, 34, 0.55); transform: translateY(-1px); }
+.btn--outline { border-color: color-mix(in srgb, var(--cream) 45%, transparent); color: var(--cream); background: color-mix(in srgb, var(--bg-deep) 35%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.btn--outline:hover { border-color: var(--cream); background: color-mix(in srgb, var(--bg-deep) 55%, transparent); transform: translateY(-1px); }
 .btn--ghost { border-color: var(--border-strong); color: var(--text); background: transparent; }
-.btn--ghost:hover { border-color: var(--lilac); background: rgba(123, 92, 224, 0.12); }
+.btn--ghost:hover { border-color: var(--lilac); background: color-mix(in srgb, var(--violet) 12%, transparent); }
 .btn--sm { min-height: 36px; padding: 8px 12px; font-size: 0.875rem; }
 
 /* ---------- Reveal: icon only on desktop, the whole thing grows out to the LEFT on hover ----------
@@ -214,4 +214,4 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
    gets a soft shadow so it holds contrast over bright spots. */
 .eyebrow,
 .muted,
-.display { text-shadow: 0 1px 12px rgba(10, 11, 34, 0.85); }
+.display { text-shadow: 0 1px 12px color-mix(in srgb, var(--bg-deep) 85%, transparent); }

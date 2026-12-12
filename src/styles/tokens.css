@@ -26,7 +26,7 @@
 
   /* Glows */
   --glow-red: 0 0 0 1px rgba(232, 38, 59, 0.35), 0 12px 40px -12px rgba(232, 38, 59, 0.45);
-  --glow-violet: 0 0 0 1px rgba(123, 92, 224, 0.4), 0 12px 40px -12px rgba(123, 92, 224, 0.5);
+  --glow-violet: 0 0 0 1px color-mix(in srgb, var(--violet) 40%, transparent), 0 12px 40px -12px color-mix(in srgb, var(--violet) 50%, transparent);
 
   /* Type */
   --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
@@ -46,6 +46,58 @@
   /* Motion */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --dur: 220ms;
+}
+
+/* ============================================================
+   Greytone — once you leave the first screen of the home page, the
+   palette fades to neutral greys (the red accent stays red). Colours are
+   registered with @property so the browser can animate between them.
+   The background art and petals are greyed with a filter (Background.astro,
+   Petals.astro). The crosshair preview and video thumbnails are never
+   filtered, so they keep their true colours.
+   ============================================================ */
+@property --bg-deep { syntax: "<color>"; inherits: true; initial-value: #0a0b22; }
+@property --bg-indigo { syntax: "<color>"; inherits: true; initial-value: #14143d; }
+@property --surface { syntax: "<color>"; inherits: true; initial-value: rgba(28, 22, 64, 0.55); }
+@property --surface-strong { syntax: "<color>"; inherits: true; initial-value: rgba(34, 28, 78, 0.78); }
+@property --border { syntax: "<color>"; inherits: true; initial-value: rgba(155, 124, 240, 0.18); }
+@property --border-strong { syntax: "<color>"; inherits: true; initial-value: rgba(155, 124, 240, 0.34); }
+@property --line { syntax: "<color>"; inherits: true; initial-value: #9b7cf0; }
+@property --violet { syntax: "<color>"; inherits: true; initial-value: #7b5ce0; }
+@property --lilac { syntax: "<color>"; inherits: true; initial-value: #b9a6ff; }
+@property --sakura { syntax: "<color>"; inherits: true; initial-value: #ff5fa2; }
+@property --lantern { syntax: "<color>"; inherits: true; initial-value: #ff8a3d; }
+@property --cream { syntax: "<color>"; inherits: true; initial-value: #f5e6d3; }
+@property --text { syntax: "<color>"; inherits: true; initial-value: #e7e3f5; }
+@property --text-muted { syntax: "<color>"; inherits: true; initial-value: #a39cc2; }
+
+:root {
+  --line: #9b7cf0; /* the purple behind borders / hairlines */
+  transition-property: --bg-deep, --bg-indigo, --surface, --surface-strong, --border, --border-strong, --line, --violet,
+    --lilac, --sakura, --lantern, --cream, --text, --text-muted;
+  transition-duration: 700ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* home page, past the first screen (body.is-reading is set by PanelRouter / Background) */
+:root:has(body.is-reading):has([data-intro]) {
+  --bg-deep: #0c0c0e;
+  --bg-indigo: #1a1a1e;
+  --surface: rgba(34, 34, 38, 0.6);
+  --surface-strong: rgba(40, 40, 45, 0.8);
+  --border: rgba(185, 185, 195, 0.16);
+  --border-strong: rgba(185, 185, 195, 0.3);
+  --line: #a6a6ae;
+  --violet: #7c7c85;
+  --lilac: #c3c3ca;
+  --sakura: #d0d0d6;
+  --lantern: #bdbdc3;
+  --cream: #eeeeef;
+  --text: #e4e4e7;
+  --text-muted: #a1a1aa;
+}
+/* a short, gentle fade: kept even with OS animations off (the global rule would make it snap) */
+@media (prefers-reduced-motion: reduce) {
+  html:root { transition-duration: 600ms !important; }
 }
 
 @media (min-width: 640px) {

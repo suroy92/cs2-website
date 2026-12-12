@@ -15,7 +15,7 @@ interface Props {
 const { handle, items, home = "" } = Astro.props;
 const link = (href: string) => (href.startsWith("#") ? `${home}${href}` : href);
 // Desktop shows only the icon; hovering grows the item out to the left, revealing the label.
-const ICON_BY_HREF: Record<string, IconName> = { "#about": "user", "#settings": "crosshair", "#gear": "mouse", "#videos": "video", "#links": "link" };
+const ICON_BY_HREF: Record<string, IconName> = { "#settings": "crosshair", "#gear": "mouse", "#videos": "video" };
 const iconFor = (it: Props["items"][number]): IconName => it.icon ?? ICON_BY_HREF[it.href] ?? "external";
 
 // Split "metron1x" → "metron" + "1x" so the suffix can be red, like the wordmark.
@@ -59,12 +59,14 @@ const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
   }
   .nav.is-scrolled,
   .nav.is-open {
-    background: rgba(10, 11, 34, 0.72);
+    background: color-mix(in srgb, var(--bg-deep) 72%, transparent);
     -webkit-backdrop-filter: blur(14px) saturate(1.2);
     backdrop-filter: blur(14px) saturate(1.2);
     border-bottom-color: var(--border);
   }
+  /* Full width: logo at the screen's left edge, menu at its right edge. */
   .nav__inner {
+    max-width: none;
     height: 100%;
     display: flex;
     align-items: center;
@@ -74,7 +76,7 @@ const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
   .nav__brand {
     font-size: 1.625rem;
     text-decoration: none;
-    text-shadow: 0 2px 14px rgba(10, 11, 34, 0.6);
+    text-shadow: 0 2px 14px color-mix(in srgb, var(--bg-deep) 60%, transparent);
     padding: 4px 2px;
   }
   .nav__brand-x { color: var(--moon-red); }
@@ -97,11 +99,11 @@ const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
     font-weight: 500;
     color: var(--text);
     text-decoration: none;
-    text-shadow: 0 1px 10px rgba(10, 11, 34, 0.7);
+    text-shadow: 0 1px 10px color-mix(in srgb, var(--bg-deep) 70%, transparent);
     transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease);
   }
-  .nav__link :global(svg) { flex: none; filter: drop-shadow(0 1px 6px rgba(10, 11, 34, 0.7)); }
-  .nav__link:hover { color: var(--cream); background: rgba(185, 166, 255, 0.1); }
+  .nav__link :global(svg) { flex: none; filter: drop-shadow(0 1px 6px color-mix(in srgb, var(--bg-deep) 70%, transparent)); }
+  .nav__link:hover { color: var(--cream); background: color-mix(in srgb, var(--lilac) 10%, transparent); }
   /* desktop, icon-only: a square button until it grows */
   @media (hover: hover) and (pointer: fine) and (min-width: 640px) {
     .nav__link { padding: 9px 10px; gap: 0; }
@@ -116,7 +118,7 @@ const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
     justify-content: center;
     border-radius: 10px;
     border: 1px solid var(--border-strong);
-    background: rgba(10, 11, 34, 0.45);
+    background: color-mix(in srgb, var(--bg-deep) 45%, transparent);
     color: var(--cream);
   }
   .nav__toggle :global(.nav__icon-close) { display: none; }
@@ -130,7 +132,7 @@ const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
       right: 0;
       flex-direction: column;
       padding: 8px var(--gutter) 16px;
-      background: rgba(10, 11, 34, 0.94);
+      background: color-mix(in srgb, var(--bg-deep) 94%, transparent);
       -webkit-backdrop-filter: blur(14px);
       backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
