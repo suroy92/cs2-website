@@ -64,9 +64,9 @@ export const profile: Profile = {
   crosshair: {
     code: "CSR8x92joO3YdMa7wWtNTY4BhtYhCZdOD6iCYZiCHDWKUU",
     style: 4, // cl_crosshairstyle 4 (Classic Static)
-    length: 5, // cl_crosshair_length 5
+    length: 2, // cl_crosshair_length 5
     thickness: 2, // cl_crosshair_thickness 2
-    gap: 2, // cl_crosshair_gap 1
+    gap: 1, // cl_crosshair_gap 1
     outline: false, // cl_crosshair_drawoutline 0
     dot: false, // cl_crosshairdot 0
     color: "#00FF00", // cl_crosshaircolor_r/g/b 0 255 0
