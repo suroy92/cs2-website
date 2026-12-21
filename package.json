@@ -19,7 +19,7 @@
     "@fontsource/barlow-condensed": "^5.3.0",
     "@fontsource/exo-2": "^5.3.0",
     "@fontsource/inter": "^5.3.0",
-    "astro": "^7.4.13",
+    "astro": "^7.5.2",
     "sharp": "^0.35.5",
     "three": "^0.187.0"
   },

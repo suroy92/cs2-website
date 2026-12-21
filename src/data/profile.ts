@@ -121,5 +121,5 @@ export const profile: Profile = {
 
   // Paste the 11-character ID from a YouTube URL:
   // https://www.youtube.com/watch?v=dQw4w9WgXcQ  →  id: "dQw4w9WgXcQ"
-  videos: [{ id: "5C09gmuuiVA", title: "CS 2 Highlights", description: "Some CS 2 gameplay highlights" }],
+  videos: [{ id: "l1YJ57VC6X8", title: "Mirage or Inferno? Pick your cleanest shot #CounterStrike2 #Mirage #Inferno", description: "" }],
 };
