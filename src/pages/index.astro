@@ -16,14 +16,17 @@ import PanelRouter from "../components/PanelRouter.astro";
 import Icon from "../components/Icon.astro";
 import {
   profile,
+  wordmark,
+  tagline,
+  settingsLede,
   tabs,
-  crosshair,
+  crosshairLook,
   crosshairCode,
   getAutoexecBase64,
   gear,
   rig,
   videos,
-  links,
+  linkColumns,
   youtubeUrl,
 } from "../lib/content";
 
@@ -40,7 +43,7 @@ const navItems = [
 ---
 
 <Base panels>
-  <Nav handle={profile.handle} items={navItems} />
+  <Nav handle={profile.handle} wordmark={wordmark} items={navItems} />
 
   <!--
     Each [data-panel] is one full-screen "page". With JS, PanelRouter shows
@@ -48,12 +51,13 @@ const navItems = [
     and the page scrolls normally.
   -->
   <main id="main">
-    <Intro tagline={profile.tagline} handle={profile.handle} next={navItems[0]?.href} />
+    <Intro tagline={tagline} wordmark={wordmark} next={navItems[0]?.href} />
 
     {showSettings && (
       <SettingsTabs
         tabs={tabs}
-        crosshair={crosshair}
+        lede={settingsLede}
+        crosshair={crosshairLook}
         crosshairCode={crosshairCode}
         autoexec={getAutoexecBase64()}
       >
@@ -90,7 +94,7 @@ const navItems = [
   </main>
 
   <!-- always on screen in page mode (a fixed bar); the end of the page without JS -->
-  <Footer handle={profile.handle} links={links} />
+  <Footer handle={profile.handle} wordmark={wordmark} columns={linkColumns} />
 
   <PanelRouter />
 </Base>

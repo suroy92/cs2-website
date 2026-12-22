@@ -1,0 +1,88 @@
+---
+/**
+ * A settings tab's rows as a definition list. Each row's `kind` picks how
+ * its value is shown: an on/off pill, a colour swatch, a keyboard key, or text.
+ * Styles (.kv…) live in SettingsTabs.astro.
+ */
+import type { Row } from "../lib/content";
+
+interface Props {
+  rows: Row[];
+}
+const { rows } = Astro.props;
+---
+
+<dl class="kv">
+  {rows.map((r) => (
+    <div class="kv__row">
+      <dt>{r.label}</dt>
+      <dd>
+        {r.kind === "bool" ? (
+          <span class:list={["kv__bool", { "is-on": r.on }]}>{r.value}</span>
+        ) : r.kind === "key" ? (
+          <kbd class="kv__key">{r.value}</kbd>
+        ) : r.kind === "color" ? (
+          <>
+            <span class="kv__swatch" style={`background:${r.value}`} aria-hidden="true" />
+            {r.value}
+          </>
+        ) : (
+          r.value
+        )}
+      </dd>
+    </div>
+  ))}
+</dl>
+
+<style>
+  /* Key / value rows */
+  .kv {
+    margin: 0;
+    display: grid;
+    gap: 0 40px;
+  }
+  @media (min-width: 640px) {
+    .kv { grid-template-columns: 1fr 1fr; }
+  }
+  .kv__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center; /* label (Inter) and value (Share Tech Mono) have different metrics */
+    gap: 16px;
+    padding: 12px 2px;
+    border-bottom: 1px solid var(--border);
+  }
+  .kv dt { color: var(--text-muted); font-size: 0.9375rem; }
+  .kv dd {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-value);
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.35;
+    color: var(--cream);
+    text-align: right;
+  }
+  .kv__bool {
+    padding: 1px 8px;
+    border-radius: 6px;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+    border: 1px solid var(--border-strong);
+  }
+  .kv__bool.is-on { color: var(--moon-red-text); border-color: rgba(232, 38, 59, 0.55); background: rgba(232, 38, 59, 0.08); }
+  .kv__swatch { width: 14px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3); }
+  .kv__key {
+    font-family: var(--font-value);
+    font-weight: 600;
+    font-size: 0.875rem;
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 3px;
+    background: color-mix(in srgb, var(--bg-deep) 50%, transparent);
+  }
+</style>

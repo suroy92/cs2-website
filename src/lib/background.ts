@@ -18,7 +18,6 @@ import bgMeta from "../assets/generated/bg-meta.json";
 export const TALL = "(max-aspect-ratio: 4/5)";
 export const WIDE = "(min-aspect-ratio: 4001/5000)";
 
-export const BG_ALT = ""; // purely decorative — content is described in the page itself
 export const sky = bgMeta;
 
 /** Astro skips widths larger than the source, so list generously. */
@@ -47,6 +46,5 @@ async function build() {
 }
 export const getBackground = () => (cached ??= build());
 
-/** Both layouts render the art at (at least) full viewport width. */
-export const DESKTOP_SIZES = "100vw";
-export const PHONE_SIZES = "100vw";
+/** `sizes` for every background layer: both layouts render the art at (at least) full viewport width. */
+export const BG_SIZES = "100vw";

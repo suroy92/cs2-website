@@ -1,17 +1,19 @@
 /**
  * Turns the raw profile into display-ready, already-filtered content.
- * Components only ever render what this module returns, so anything
- * unknown (TODO / empty / 0-means-unknown) never reaches the page.
+ * Components and pages only ever render what this module returns, so anything
+ * unknown (TODO / empty / 0-means-unknown / listed in a `todo`) never reaches the page.
  */
 import { profile } from "../data/profile";
 import type { LinkKey } from "./types";
-import { VIDEO_SETTINGS, videoCfg } from "./video";
+import { VIDEO_SETTINGS, videoCfg, type VideoValue } from "./video";
+import { eDPI as calcEDPI, SCALING_BY_MODE, type Scaling } from "./sens";
+import type { CrosshairLook } from "./crosshair";
+import type { ViewmodelSettings } from "./viewmodel";
 
 /* ---------- visibility helpers ---------- */
 
-/** A string is "known" if it's non-empty and not a TODO placeholder. */
-export const knownStr = (v: unknown): v is string =>
-  typeof v === "string" && v.trim() !== "" && !/todo/i.test(v);
+/** A string is "known" if it's non-empty and not a TODO placeholder (capital letters, like the README says). */
+export const knownStr = (v: unknown): v is string => typeof v === "string" && v.trim() !== "" && !v.includes("TODO");
 
 /** For numbers where 0 means "unknown". */
 export const knownNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v !== 0;
@@ -35,138 +37,190 @@ const knownUrl = (u: unknown): u is string => {
 /* ---------- formatting ---------- */
 
 const onOff = (b: boolean) => (b ? "On" : "Off");
+const enabledDisabled = (b: boolean) => (b ? "Enabled" : "Disabled");
 const fmtNum = (n: number) => (Number.isInteger(n) ? String(n) : String(+n.toFixed(3)));
+/** A number where 0 is a real value, formatted; undefined (= row hidden) when it's missing. */
+const numText = (v: unknown) => (anyNum(v) ? fmtNum(v) : undefined);
+/** A known string, or undefined (= row hidden). */
+const strText = (v: unknown) => (knownStr(v) ? v : undefined);
+/** A boolean, or undefined (= row hidden). */
+const bool = (v: unknown) => (knownBool(v) ? v : undefined);
 
-/** 3583 → "3,500+" (rounds down to the nearest 500 so it stays true between updates). */
-export function hoursLabel(h: number): string {
-  if (h < 500) return `${h}`;
-  return `${(Math.floor(h / 500) * 500).toLocaleString("en-US")}+`;
-}
+/* ---------- site-wide ---------- */
 
-export const eDPI: number | null =
-  knownNum(profile.mouse.dpi) && knownNum(profile.mouse.sensitivity) && !profile.mouse.todo?.includes("sensitivity")
-    ? Math.round(profile.mouse.dpi * profile.mouse.sensitivity * 100) / 100
-    : null;
+/** The site's base path, always ending in "/" ("/" or "/<repo>/" on GitHub Pages). */
+export const siteBase = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+
+export const tagline: string | null = strText(profile.tagline) ?? null;
+export const settingsLede: string | null = strText(profile.settingsLede) ?? null;
+
+/** The handle split for the wordmark: "metron1x" → "metron" + red "1x" (from profile.handleAccent). */
+export const wordmark = (() => {
+  const accent = strText(profile.handleAccent);
+  return accent && profile.handle.endsWith(accent) && accent !== profile.handle
+    ? { head: profile.handle.slice(0, -accent.length), tail: accent }
+    : { head: profile.handle, tail: "" };
+})();
+
+/* ---------- mouse ---------- */
+
+const mouse = profile.mouse;
+const mouseTodo = new Set<string>(mouse.todo ?? []);
+const confirmed = (field: keyof typeof mouse) => !mouseTodo.has(field);
+
+/** null when unknown or listed in mouse.todo */
+export const dpi: number | null = confirmed("dpi") && knownNum(mouse.dpi) ? mouse.dpi : null;
+export const sensitivity: number | null = confirmed("sensitivity") && knownNum(mouse.sensitivity) ? mouse.sensitivity : null;
+const zoomSensitivity = confirmed("zoomSensitivity") && knownNum(mouse.zoomSensitivity) ? mouse.zoomSensitivity : null;
+const pollingRate = confirmed("pollingRate") && knownNum(mouse.pollingRate) ? mouse.pollingRate : null;
+
+/** Only when both DPI and sensitivity are known and confirmed. */
+export const eDPI: number | null = dpi !== null && sensitivity !== null ? calcEDPI(dpi, sensitivity) : null;
 
 /* ---------- settings tabs ---------- */
 
 export interface Row {
   label: string;
   value: string;
-  /** "bool" renders as an On/Off pill */
-  kind?: "bool";
+  /** "bool": an on/off pill · "color": a swatch before the value · "key": a keyboard key */
+  kind?: "bool" | "color" | "key";
   on?: boolean;
 }
 
+export type TabId = "mouse" | "crosshair" | "viewmodel" | "video" | "launch" | "binds";
+
 export interface Tab {
-  id: string;
+  id: TabId;
   label: string;
   rows: Row[];
-  /** extra payload for special tabs */
+  /** the Launch Options tab's command line */
   code?: string;
 }
 
-/** Build rows, skipping anything whose value is undefined (= unknown). */
-function rows(list: Array<[string, string | boolean | undefined]>): Row[] {
+/** Build rows, skipping anything whose value is undefined (= unknown). Booleans become pills. */
+function rows(list: ReadonlyArray<readonly [string, VideoValue | undefined]>, boolText: (b: boolean) => string = onOff): Row[] {
   const out: Row[] = [];
   for (const [label, v] of list) {
     if (v === undefined) continue;
-    if (typeof v === "boolean") out.push({ label, value: onOff(v), kind: "bool", on: v });
+    if (typeof v === "boolean") out.push({ label, value: boolText(v), kind: "bool", on: v });
     else out.push({ label, value: v });
   }
   return out;
 }
 
-const m = profile.mouse;
-const mTodo = new Set(m.todo ?? []);
-const ok = <K extends keyof typeof m>(k: K) => !mTodo.has(k as string);
-
 const mouseRows = rows([
-  ["DPI", ok("dpi") && knownNum(m.dpi) ? fmtNum(m.dpi) : undefined],
-  ["Sensitivity", ok("sensitivity") && knownNum(m.sensitivity) ? fmtNum(m.sensitivity) : undefined],
-  ["Polling rate", ok("pollingRate") && knownNum(m.pollingRate) ? `${m.pollingRate} Hz` : undefined],
+  ["DPI", dpi !== null ? fmtNum(dpi) : undefined],
+  ["Sensitivity", sensitivity !== null ? fmtNum(sensitivity) : undefined],
+  ["Polling rate", pollingRate !== null ? `${pollingRate} Hz` : undefined],
   ["eDPI", eDPI !== null ? fmtNum(eDPI) : undefined],
 ]);
 
-const c = profile.crosshair;
-export const crosshair = c;
-export const crosshairCode: string | null = knownStr(c.code) ? c.code : null;
-const crosshairRows = rows([
-  ["Style", anyNum(c.style) ? fmtNum(c.style) : undefined],
-  ["Length", anyNum(c.length) ? fmtNum(c.length) : undefined],
-  ["Thickness", anyNum(c.thickness) ? fmtNum(c.thickness) : undefined],
-  ["Gap", anyNum(c.gap) ? fmtNum(c.gap) : undefined],
-  ["Outline", knownBool(c.outline) ? c.outline : undefined],
-  ["Dot", knownBool(c.dot) ? c.dot : undefined],
-  ["T-style", knownBool(c.tStyle) ? c.tStyle : undefined],
-  ["Color", knownStr(c.color) ? c.color.toUpperCase() : undefined],
-  ["Alpha", anyNum(c.alpha) ? fmtNum(c.alpha) : undefined],
-  ["Follow recoil", knownBool(c.followRecoil) ? c.followRecoil : undefined],
-  ["Sniper width", anyNum(c.sniperWidth) ? fmtNum(c.sniperWidth) : undefined],
-]);
+const xh = profile.crosshair;
+export const crosshairCode: string | null = strText(xh.code) ?? null;
+const crosshairColor = strText(xh.color)?.toUpperCase();
+const crosshairRows: Row[] = [
+  ...rows([
+    ["Style", numText(xh.style)],
+    ["Length", numText(xh.length)],
+    ["Thickness", numText(xh.thickness)],
+    ["Gap", numText(xh.gap)],
+    ["Outline", bool(xh.outline)],
+    ["Dot", bool(xh.dot)],
+    ["T-style", bool(xh.tStyle)],
+  ]),
+  ...(crosshairColor ? [{ label: "Color", value: crosshairColor, kind: "color" as const }] : []),
+  ...rows([
+    ["Alpha", numText(xh.alpha)],
+    ["Follow recoil", bool(xh.followRecoil)],
+    ["Sniper width", numText(xh.sniperWidth)],
+  ]),
+];
+
+/** What the crosshair preview and the sens tester draw; null if a value they need is unknown. */
+export const crosshairLook: CrosshairLook | null =
+  anyNum(xh.length) && anyNum(xh.thickness) && anyNum(xh.gap) && anyNum(xh.alpha) && knownStr(xh.color) &&
+  knownBool(xh.outline) && knownBool(xh.dot) && knownBool(xh.tStyle)
+    ? {
+        length: xh.length,
+        thickness: xh.thickness,
+        gap: xh.gap,
+        outline: xh.outline,
+        outlineThickness: anyNum(xh.outlineThickness) ? xh.outlineThickness : undefined,
+        dot: xh.dot,
+        color: xh.color,
+        alpha: xh.alpha,
+        tStyle: xh.tStyle,
+      }
+    : null;
 
 const vm = profile.viewmodel;
-const viewmodelRows = vm.todo
-  ? []
-  : rows([
-      ["FOV", anyNum(vm.fov) ? fmtNum(vm.fov) : undefined],
-      ["Offset X", anyNum(vm.offsetX) ? fmtNum(vm.offsetX) : undefined],
-      ["Offset Y", anyNum(vm.offsetY) ? fmtNum(vm.offsetY) : undefined],
-      ["Offset Z", anyNum(vm.offsetZ) ? fmtNum(vm.offsetZ) : undefined],
-      ["Preset position", anyNum(vm.presetPos) ? fmtNum(vm.presetPos) : undefined],
-    ]);
+/** null while viewmodel.todo is set (or a number is missing). */
+export const viewmodel: ViewmodelSettings | null =
+  !vm.todo && anyNum(vm.fov) && anyNum(vm.offsetX) && anyNum(vm.offsetY) && anyNum(vm.offsetZ)
+    ? { fov: vm.fov, x: vm.offsetX, y: vm.offsetY, z: vm.offsetZ, left: vm.leftHanded ?? false }
+    : null;
+const viewmodelRows = viewmodel
+  ? rows([
+      ["FOV", fmtNum(viewmodel.fov)],
+      ["Offset X", fmtNum(viewmodel.x)],
+      ["Offset Y", fmtNum(viewmodel.y)],
+      ["Offset Z", fmtNum(viewmodel.z)],
+      ["Preset position", numText(vm.presetPos)],
+      ["Left-handed", bool(vm.leftHanded)],
+    ])
+  : [];
 
 /* Video — in-game names & option labels, in CS2's menu order.
    Most values come from src/data/cs2_video.txt (lib/video.ts); the few
    the game doesn't store there come from profile.video. */
-const v = profile.video;
-const s = (x: string | undefined) => (knownStr(x) ? x : undefined);
-const enabled = (x: boolean | undefined) => (knownBool(x) ? (x ? "Enabled" : "Disabled") : undefined);
+const video = profile.video;
 const fromFile = (label: string) => VIDEO_SETTINGS.find((x) => x.label === label)?.read(videoCfg);
+const maxFps = anyNum(video.maxFps) ? video.maxFps : undefined;
+const scalingMode = video.scalingMode && video.scalingMode in SCALING_BY_MODE ? video.scalingMode : undefined;
 
-const videoRows: Row[] = (
+const videoRows = rows(
   [
     // Display
-    ["Brightness", s(v.brightness)],
+    ["Brightness", strText(video.brightness)],
     ["Display Mode", fromFile("Display Mode")],
     ["Aspect Ratio", fromFile("Aspect Ratio")],
     ["Resolution", fromFile("Resolution")],
     ["Refresh Rate", fromFile("Refresh Rate")],
     // Advanced Video
-    ["Boost Player Contrast", enabled(v.boostPlayerContrast)],
+    ["Boost Player Contrast", bool(video.boostPlayerContrast)],
     ...VIDEO_SETTINGS.filter((x) => x.group === "Advanced Video").map((x) => [x.label, x.read(videoCfg)] as const),
     // Outside the Video menu
-    ["Scaling Mode (GPU driver)", s(v.scalingMode)],
-    ["Max FPS (fps_max)", anyNum(v.maxFps) ? (v.maxFps === 0 ? "Unlimited" : fmtNum(v.maxFps)) : undefined],
-  ] as ReadonlyArray<readonly [string, string | undefined]>
-)
-  .filter((r): r is readonly [string, string] => r[1] !== undefined)
-  // On/off style values render as pills, like the other tabs
-  .map(([label, value]) =>
-    value === "Enabled" || value === "Disabled" ? { label, value, kind: "bool" as const, on: value === "Enabled" } : { label, value },
-  );
+    ["Scaling Mode (GPU driver)", scalingMode],
+    ["Max FPS (fps_max)", maxFps === undefined ? undefined : maxFps === 0 ? "Unlimited" : fmtNum(maxFps)],
+  ],
+  enabledDisabled,
+);
+
+/** The sens tester's scaling: from profile.video.scalingMode, else stretched. */
+export const scaling: Scaling = scalingMode ? SCALING_BY_MODE[scalingMode] : "stretched";
 
 export const binds = profile.binds.filter((x) => knownStr(x.key) && knownStr(x.action));
-const bindRows: Row[] = binds.map((x) => ({ label: x.action, value: x.key }));
+const bindRows: Row[] = binds.map((x) => ({ label: x.action, value: x.key, kind: "key" }));
 
 export const launchOptions: string | null = knownStr(profile.launchOptions) ? profile.launchOptions.trim() : null;
 
-/** Tabs in display order. Empty tabs are dropped. The crosshair tab always
- *  has a live preview, so it survives as long as it has any row. */
-export const tabs: Tab[] = [
-  { id: "mouse", label: "Mouse", rows: mouseRows },
-  { id: "crosshair", label: "Crosshair", rows: crosshairRows },
-  { id: "viewmodel", label: "Viewmodel", rows: viewmodelRows },
-  { id: "video", label: "Video", rows: videoRows },
-  { id: "launch", label: "Launch Options", rows: [], code: launchOptions ?? undefined },
-  { id: "binds", label: "Binds", rows: bindRows },
-].filter((t) => t.rows.length > 0 || t.code);
+/** Tabs in display order. Empty tabs are dropped. */
+export const tabs: Tab[] = (
+  [
+    { id: "mouse", label: "Mouse", rows: mouseRows },
+    { id: "crosshair", label: "Crosshair", rows: crosshairRows },
+    { id: "viewmodel", label: "Viewmodel", rows: viewmodelRows },
+    { id: "video", label: "Video", rows: videoRows },
+    { id: "launch", label: "Launch Options", rows: [], code: launchOptions ?? undefined },
+    { id: "binds", label: "Binds", rows: bindRows },
+  ] satisfies Tab[]
+).filter((t) => t.rows.length > 0 || t.code);
 
 /* ---------- autoexec.cfg ----------
    The "Download autoexec.cfg" button serves src/data/autoexec.cfg exactly as
    it is (your real file: comments, binds, everything). Refresh it with
    `npm run sync-cfg`. If that file doesn't exist, a config is generated
-   from the values in profile.ts instead (buildAutoexec below). */
+   from the known values in profile.ts instead (buildAutoexec below). */
 
 const realAutoexec = Object.values(
   import.meta.glob<string>("../data/autoexec.cfg", { query: "?raw", import: "default", eager: true }),
@@ -181,73 +235,77 @@ export function getAutoexec(): string {
 export const getAutoexecBase64 = (): string => Buffer.from(getAutoexec(), "utf8").toString("base64");
 
 function hexToRgb(hex: string): [number, number, number] | null {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return null;
-  const n = parseInt(m[1], 16);
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!match) return null;
+  const n = parseInt(match[1], 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
 export function buildAutoexec(): string {
-  const L: string[] = [`// autoexec.cfg — ${profile.handle}`, `// generated from ${profile.handle}'s website`, ""];
+  const lines: string[] = [`// autoexec.cfg — ${profile.handle}`, `// generated from ${profile.handle}'s website`, ""];
   const add = (cmd: string, val: string | number | boolean | undefined | null) => {
     if (val === undefined || val === null) return;
     const out = typeof val === "boolean" ? (val ? 1 : 0) : val;
-    L.push(`${cmd} "${out}"`);
+    lines.push(`${cmd} "${out}"`);
   };
 
-  L.push("// mouse");
-  if (ok("sensitivity") && knownNum(m.sensitivity)) add("sensitivity", m.sensitivity);
-  if (ok("zoomSensitivity") && knownNum(m.zoomSensitivity)) add("zoom_sensitivity_ratio", m.zoomSensitivity);
+  lines.push("// mouse");
+  add("sensitivity", sensitivity);
+  add("zoom_sensitivity_ratio", zoomSensitivity);
 
-  L.push("", "// crosshair");
-  add("cl_crosshairstyle", c.style);
-  add("cl_crosshairsize", c.length); // CS2's console name for the arm length
-  add("cl_crosshairthickness", c.thickness);
-  add("cl_crosshairgap", c.gap);
-  add("cl_crosshair_drawoutline", c.outline);
-  if (c.outline && anyNum(c.outlineThickness)) add("cl_crosshair_outlinethickness", c.outlineThickness);
-  add("cl_crosshairdot", c.dot);
-  add("cl_crosshair_t", c.tStyle);
-  const rgb = hexToRgb(c.color);
-  if (rgb) {
-    add("cl_crosshaircolor", 5);
-    add("cl_crosshaircolor_r", rgb[0]);
-    add("cl_crosshaircolor_g", rgb[1]);
-    add("cl_crosshaircolor_b", rgb[2]);
-  }
-  add("cl_crosshairusealpha", 1);
-  add("cl_crosshairalpha", c.alpha);
-  if (knownBool(c.followRecoil)) add("cl_crosshair_recoil", c.followRecoil);
-  if (anyNum(c.sniperWidth)) add("cl_crosshair_sniper_width", c.sniperWidth);
-
-  if (!vm.todo) {
-    L.push("", "// viewmodel");
-    add("viewmodel_fov", vm.fov);
-    add("viewmodel_offset_x", vm.offsetX);
-    add("viewmodel_offset_y", vm.offsetY);
-    add("viewmodel_offset_z", vm.offsetZ);
-    if (anyNum(vm.presetPos)) add("viewmodel_presetpos", vm.presetPos);
+  if (crosshairLook) {
+    const x = crosshairLook;
+    lines.push("", "// crosshair");
+    if (anyNum(xh.style)) add("cl_crosshairstyle", xh.style);
+    add("cl_crosshairsize", x.length); // CS2's console name for the arm length
+    add("cl_crosshairthickness", x.thickness);
+    add("cl_crosshairgap", x.gap);
+    add("cl_crosshair_drawoutline", x.outline);
+    if (x.outline) add("cl_crosshair_outlinethickness", x.outlineThickness);
+    add("cl_crosshairdot", x.dot);
+    add("cl_crosshair_t", x.tStyle);
+    const rgb = hexToRgb(x.color);
+    if (rgb) {
+      add("cl_crosshaircolor", 5);
+      add("cl_crosshaircolor_r", rgb[0]);
+      add("cl_crosshaircolor_g", rgb[1]);
+      add("cl_crosshaircolor_b", rgb[2]);
+    }
+    add("cl_crosshairusealpha", 1);
+    add("cl_crosshairalpha", x.alpha);
+    add("cl_crosshair_recoil", bool(xh.followRecoil));
+    add("cl_crosshair_sniper_width", anyNum(xh.sniperWidth) ? xh.sniperWidth : undefined);
   }
 
-  if (anyNum(v.maxFps)) {
-    L.push("", "// video");
-    add("fps_max", v.maxFps);
+  if (viewmodel) {
+    lines.push("", "// viewmodel");
+    add("viewmodel_fov", viewmodel.fov);
+    add("viewmodel_offset_x", viewmodel.x);
+    add("viewmodel_offset_y", viewmodel.y);
+    add("viewmodel_offset_z", viewmodel.z);
+    add("viewmodel_presetpos", numText(vm.presetPos));
+    add("cl_prefer_lefthanded", bool(vm.leftHanded));
+  }
+
+  if (maxFps !== undefined) {
+    lines.push("", "// video");
+    add("fps_max", maxFps);
   }
 
   if (binds.length) {
-    L.push("", "// binds (set these up in-game; listed for reference)");
-    for (const x of binds) L.push(`// ${x.key} — ${x.action}`);
+    lines.push("", "// binds (set these up in-game; listed for reference)");
+    for (const x of binds) lines.push(`// ${x.key} — ${x.action}`);
   }
 
-  L.push("", 'echo "autoexec loaded"', "host_writeconfig", "");
-  return L.join("\n");
+  lines.push("", 'echo "autoexec loaded"', "host_writeconfig", "");
+  return lines.join("\n");
 }
 
 /* ---------- gear / rig ---------- */
 
 export const gear = profile.gear
   .filter((g) => knownStr(g.name))
-  .map((g) => ({ ...g, note: knownStr(g.note) ? g.note : undefined, url: knownUrl(g.url) ? g.url : undefined }));
+  .map((g) => ({ ...g, note: strText(g.note), url: knownUrl(g.url) ? g.url : undefined }));
 
 export const rig = profile.pc.filter((p) => knownStr(p.name));
 
@@ -256,13 +314,13 @@ export const rig = profile.pc.filter((p) => knownStr(p.name));
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;
 export const videos = profile.videos
   .filter((x) => YT_ID.test(x.id))
-  .map((x) => ({ ...x, title: knownStr(x.title) ? x.title : "", description: knownStr(x.description) ? x.description : "" }));
+  .map((x) => ({ ...x, title: strText(x.title) ?? "", description: strText(x.description) ?? "" }));
 
 /* ---------- links ---------- */
 
-const LINK_META: Record<LinkKey, { label: string; hint?: string }> = {
+const LINK_META: Record<LinkKey, { label: string }> = {
   steam: { label: "Steam" },
-  csstats: { label: "CSStats", hint: "Check the evidence" },
+  csstats: { label: "CSStats" },
   youtube: { label: "YouTube" },
   facebook: { label: "Facebook" },
   instagram: { label: "Instagram" },
@@ -274,35 +332,32 @@ const LINK_META: Record<LinkKey, { label: string; hint?: string }> = {
   discord: { label: "Discord" },
 };
 
-/**
- * Short, readable handle for a link card:
- * "https://steamcommunity.com/id/metronix9/"   → "metronix9"
- * "https://csstats.gg/player/76561197961132406" → "76561197961132406"
- * "https://youtube.com/@name"                  → "@name"
- * Falls back to the hostname when the URL has no path.
- */
-const prettyUrl = (u: string) => {
-  const url = new URL(u);
-  const last = url.pathname.split("/").filter(Boolean).pop();
-  return last ? decodeURIComponent(last) : url.hostname.replace(/^www\./, "");
-};
-
 /** All valid URLs for a link type. A list means several accounts: the first is the main one. */
 const urlsFor = (k: LinkKey): string[] => [profile.links[k] ?? []].flat().filter(knownUrl);
 
-/** One entry per URL (footer icons), in LINK_META order. Extra accounts are marked as alts. */
-export const links = (Object.keys(LINK_META) as LinkKey[]).flatMap((k) =>
-  urlsFor(k).map((url, i) => ({
-    key: k,
-    url,
-    label: LINK_META[k].label,
-    alt: i > 0,
-    hint: i === 0 ? LINK_META[k].hint : "Alt account",
-    display: prettyUrl(url),
-  })),
+export interface Link {
+  key: LinkKey;
+  url: string;
+  label: string;
+  /** an extra account after the main one */
+  alt: boolean;
+}
+
+/** One entry per URL, in LINK_META order. Extra accounts are marked as alts. */
+export const links: Link[] = (Object.keys(LINK_META) as LinkKey[]).flatMap((k) =>
+  urlsFor(k).map((url, i) => ({ key: k, url, label: LINK_META[k].label, alt: i > 0 })),
 );
 
+/** Footer layout: small columns, two links each. Main + alt accounts stay together,
+ *  then socials, then channels; any other site pairs up after these. */
+const FOOTER_COLUMNS: LinkKey[][] = [["steam"], ["csstats"], ["facebook", "instagram"], ["youtube", "github"]];
+export const linkColumns: Link[][] = (() => {
+  const grouped = FOOTER_COLUMNS.map((keys) => links.filter((l) => keys.includes(l.key)));
+  const rest = links.filter((l) => !FOOTER_COLUMNS.flat().includes(l.key));
+  for (let i = 0; i < rest.length; i += 2) grouped.push(rest.slice(i, i + 2));
+  return grouped.filter((g) => g.length > 0);
+})();
+
 export const youtubeUrl = urlsFor("youtube")[0] ?? null;
-export const steamUrl = urlsFor("steam")[0] ?? null; // main account (home screen button)
 
 export { profile };

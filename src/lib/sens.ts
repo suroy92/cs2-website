@@ -15,8 +15,8 @@ export const M_YAW = 0.022; // degrees per count per 1.0 sensitivity
 export const M_PITCH = 0.022;
 export const PITCH_LIMIT = 89; // degrees up / down
 
-const rad = (d: number) => (d * Math.PI) / 180;
-const deg = (r: number) => (r * 180) / Math.PI;
+export const rad = (d: number) => (d * Math.PI) / 180;
+export const deg = (r: number) => (r * 180) / Math.PI;
 
 /** Vertical FOV: 90° horizontal at 4:3 → 73.7398° vertical. */
 export const VFOV = deg(2 * Math.atan(Math.tan(rad(45)) * (3 / 4)));
@@ -30,6 +30,15 @@ export const degPerCount = (sens: number) => M_YAW * sens;
 export const cm360 = (dpi: number, sens: number) => (2.54 * 360) / (dpi * sens * M_YAW);
 
 export type Scaling = "stretched" | "blackbars" | "native";
+
+/** The GPU scaling mode as written in profile.ts (and shown in the Video tab). */
+export type ScalingMode = "Stretched" | "Black bars" | "Native";
+
+export const SCALING_BY_MODE: Record<ScalingMode, Scaling> = {
+  Stretched: "stretched",
+  "Black bars": "blackbars",
+  Native: "native",
+};
 
 export interface ViewSetup {
   gameW: number; // in-game resolution

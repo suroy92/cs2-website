@@ -12,8 +12,8 @@ import "../styles/global.css";
 
 import Petals from "../components/Petals.astro";
 import Background from "../components/Background.astro";
-import { getBackground, TALL, WIDE, DESKTOP_SIZES, PHONE_SIZES } from "../lib/background";
-import { profile } from "../data/profile";
+import { getBackground, TALL, WIDE, BG_SIZES } from "../lib/background";
+import { profile, tagline, links, siteBase } from "../lib/content";
 import { getImage } from "astro:assets";
 
 interface Props {
@@ -27,14 +27,13 @@ interface Props {
 
 const {
   title = `${profile.handle} — CS2 settings, gear & videos`,
-  description = `${profile.tagline}. ${profile.handle}'s Counter-Strike 2 settings, crosshair, viewmodel, gear, rig, and videos.`,
+  description = `${tagline ? `${tagline}. ` : ""}${profile.handle}'s Counter-Strike 2 settings, crosshair, viewmodel, gear, rig, and videos.`,
   panels = false,
   petals = true,
 } = Astro.props;
 
-const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const ogImage = new URL(`${base}og.jpg`, Astro.site).href;
+const ogImage = new URL(`${siteBase}og.jpg`, Astro.site).href;
 const bg = await getBackground();
 // avatar for search engines' profile data: an absolute URL (a 512 px JPEG when it's a local image)
 const avatarUrl =
@@ -56,13 +55,13 @@ const avatarUrl =
     <meta name="theme-color" content="#0a0b22" />
     <meta name="color-scheme" content="dark" />
 
-    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
-    <link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
+    <link rel="icon" href={`${siteBase}favicon.svg`} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={`${siteBase}apple-touch-icon.png`} />
 
     <!-- Background art: preload exactly what <Background> will pick, per screen shape -->
-    <link rel="preload" as="image" type="image/avif" media={WIDE} imagesrcset={bg.desktop.avif} imagesizes={DESKTOP_SIZES} fetchpriority="high" />
-    <link rel="preload" as="image" type="image/avif" media={TALL} imagesrcset={bg.phoneTop.avif} imagesizes={PHONE_SIZES} fetchpriority="high" />
-    <link rel="preload" as="image" type="image/avif" media={TALL} imagesrcset={bg.phoneBottom.avif} imagesizes={PHONE_SIZES} />
+    <link rel="preload" as="image" type="image/avif" media={WIDE} imagesrcset={bg.desktop.avif} imagesizes={BG_SIZES} fetchpriority="high" />
+    <link rel="preload" as="image" type="image/avif" media={TALL} imagesrcset={bg.phoneTop.avif} imagesizes={BG_SIZES} fetchpriority="high" />
+    <link rel="preload" as="image" type="image/avif" media={TALL} imagesrcset={bg.phoneBottom.avif} imagesizes={BG_SIZES} />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -88,9 +87,9 @@ const avatarUrl =
         "@type": "Person",
         name: profile.handle,
         alternateName: profile.displayName,
-        description: profile.tagline,
+        description: tagline ?? undefined,
         image: avatarUrl,
-        sameAs: Object.values(profile.links).flat().filter((u) => u && !/todo/i.test(u)),
+        sameAs: links.map((l) => l.url),
       },
     })} />
   </head>

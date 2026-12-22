@@ -7,26 +7,24 @@ import Icon, { type IconName } from "./Icon.astro";
 
 interface Props {
   handle: string;
+  /** the handle split for the wordmark (lib/content.ts) */
+  wordmark: { head: string; tail: string };
   /** href is "#section" on the home page, or a page path like "/sens" */
   items: { href: string; label: string; icon?: IconName; current?: boolean }[];
   /** prefix for home-page anchors when this nav is shown on another page (e.g. "/") */
   home?: string;
 }
-const { handle, items, home = "" } = Astro.props;
+const { handle, wordmark, items, home = "" } = Astro.props;
 const link = (href: string) => (href.startsWith("#") ? `${home}${href}` : href);
 // Desktop shows only the icon; hovering grows the item out to the left, revealing the label.
 const ICON_BY_HREF: Record<string, IconName> = { "#settings": "crosshair", "#gear": "mouse", "#videos": "video" };
 const iconFor = (it: Props["items"][number]): IconName => it.icon ?? ICON_BY_HREF[it.href] ?? "external";
-
-// Split "metron1x" → "metron" + "1x" so the suffix can be red, like the wordmark.
-const m = /^(.*?)(1x)$/i.exec(handle);
-const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
 ---
 
 <header class="nav" data-nav>
   <nav class="nav__inner container" aria-label="Primary">
     <a class="nav__brand display" href={link("#top")} aria-label={`${handle} — back to top`}>
-      {head}<span class="nav__brand-x">{tail}</span>
+      {wordmark.head}{wordmark.tail && <span class="nav__brand-x">{wordmark.tail}</span>}
     </a>
 
     <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-menu" data-nav-toggle>

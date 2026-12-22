@@ -14,23 +14,17 @@
 import Icon from "./Icon.astro";
 import BrandIcon from "./BrandIcon.astro";
 import type { LinkKey } from "../lib/types";
+import type { Link } from "../lib/content";
 
 interface Props {
   handle: string;
-  links: { key: LinkKey; url: string; label: string; alt: boolean }[];
+  /** the handle split for the wordmark (lib/content.ts) */
+  wordmark: { head: string; tail: string };
+  /** links already grouped into footer columns (lib/content.ts) */
+  columns: Link[][];
 }
-const { handle, links } = Astro.props;
-
-// Links stacked in small columns, two per column: main + alt accounts together,
-// then socials, then channels. Any other site pairs up after these.
-const GROUPS: LinkKey[][] = [["steam"], ["csstats"], ["facebook", "instagram"], ["youtube", "github"]];
-const grouped = GROUPS.map((keys) => links.filter((l) => keys.includes(l.key)));
-const rest = links.filter((l) => !GROUPS.flat().includes(l.key));
-for (let i = 0; i < rest.length; i += 2) grouped.push(rest.slice(i, i + 2));
-const columns = grouped.filter((g) => g.length > 0);
+const { handle, wordmark, columns } = Astro.props;
 const year = new Date().getFullYear();
-const m = /^(.*?)(1x)$/i.exec(handle);
-const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
 
 // Hover colours: the brand's own where it reads on the dark footer, else cream.
 const HOVER: Partial<Record<LinkKey, string>> = {
@@ -46,7 +40,7 @@ const HOVER: Partial<Record<LinkKey, string>> = {
 <footer class="ft" data-footer>
   <div class="container ft__inner">
     <p class="ft__brand">
-      <span class="display ft__handle">{head}<span class="ft__x">{tail}</span></span>
+      <span class="display ft__handle">{wordmark.head}{wordmark.tail && <span class="ft__x">{wordmark.tail}</span>}</span>
       <span class="ft__copy">© {year} {handle}. All rights reserved.</span>
     </p>
 

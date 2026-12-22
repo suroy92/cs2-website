@@ -4,8 +4,9 @@
  * ============================================================
  *
  *  Rules the site follows automatically:
- *  - Any value that is "TODO", "" (empty), or contains "TODO" is HIDDEN.
+ *  - Any value that is "TODO", "" (empty), or contains "TODO" (in capitals) is HIDDEN.
  *  - Fields commented `0 = unknown` are hidden while they are 0.
+ *  - Names listed in `mouse.todo` are hidden; `viewmodel.todo: true` hides the viewmodel.
  *  - If a whole settings tab has no real values, the tab is hidden.
  *  - eDPI is computed from dpi × sensitivity — never type it in.
  *  - Videos with a placeholder / invalid ID are hidden; if none are
@@ -18,18 +19,12 @@ import avatarImg from "../assets/avatar.png";
 
 export const profile: Profile = {
   handle: "metron1x",
+  handleAccent: "1x", // the end of the handle drawn in red in the wordmark
   displayName: "♕ metron1x™",
   // shown under the wordmark on the first screen (and the start of the page description)
   tagline: "Programmer by day, Clip farmer by night",
+  settingsLede: "Exactly what I run. Copy what you like.", // under the Settings heading
   avatar: avatarImg, // src/assets/avatar.png (resized + converted to AVIF/WebP at build time)
-  steamId64: "76561197961132406",
-
-  stats: {
-    cs2Hours: 3583, // update occasionally; shown rounded down, e.g. "3,500+"
-    steamLevel: 56,
-    playingSince: 2002,
-    apexHours: 1517, // optional: "also played"
-  },
 
   // A list = several accounts. The first is the main one; the rest get an "Alt account" tag.
   links: {
@@ -54,17 +49,20 @@ export const profile: Profile = {
   },
 
   mouse: {
-    dpi: 1000,
-    sensitivity: 0.88, // in-game sensitivity → eDPI 880 is calculated automatically
+    dpi: 1000, // 0 = unknown
+    sensitivity: 0.88, // 0 = unknown; in-game sensitivity → eDPI 880 is calculated automatically
     pollingRate: 2000, // Hz
     zoomSensitivity: 1.0, // not shown on the site
   },
 
-  // From autoexec.cfg (cl_crosshair* commands)
+  // Your in-game crosshair (cl_crosshair* commands). The Settings tab, the
+  // preview and the sens tester show these values. The "Download autoexec.cfg"
+  // button serves src/data/autoexec.cfg instead, so run `npm run sync-cfg`
+  // after changing the crosshair in-game.
   crosshair: {
     code: "CSR8x92joO3YdMa7wWtNTY4BhtYhCZdOD6iCYZiCHDWKUU",
     style: 4, // cl_crosshairstyle 4 (Classic Static)
-    length: 2, // cl_crosshair_length 5
+    length: 2, // cl_crosshair_length 2
     thickness: 2, // cl_crosshair_thickness 2
     gap: 1, // cl_crosshair_gap 1
     outline: false, // cl_crosshair_drawoutline 0
@@ -86,7 +84,7 @@ export const profile: Profile = {
   video: {
     brightness: "93%", // in-game Brightness %, e.g. "93%"
     boostPlayerContrast: true,
-    scalingMode: "Stretched", // GPU driver setting, e.g. "Stretched" / "Black bars"
+    scalingMode: "Stretched", // GPU driver setting: "Stretched", "Black bars" or "Native"
     maxFps: 0, // fps_max from autoexec — 0 = unlimited
   },
 

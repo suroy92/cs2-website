@@ -20,11 +20,14 @@ export function parseKeyValues(text: string): Record<string, string> {
 export const videoCfg = parseKeyValues(raw);
 
 type Cfg = Record<string, string>;
-const v = (cfg: Cfg, key: string) => cfg[`setting.${key}`];
+const setting = (cfg: Cfg, key: string) => cfg[`setting.${key}`];
+
+/** A setting's value: an option label, or true / false for Enabled / Disabled (shown as an on/off pill). */
+export type VideoValue = string | boolean;
 
 /** Look a raw value up in an options table; warn and hide if it's unknown. */
-function pick(cfg: Cfg, key: string, options: Record<string, string>): string | undefined {
-  const val = v(cfg, key);
+function pick(cfg: Cfg, key: string, options: Record<string, VideoValue>): VideoValue | undefined {
+  const val = setting(cfg, key);
   if (val === undefined) return undefined;
   if (val in options) return options[val];
   console.warn(`[video] Unknown value "${val}" for setting.${key} — row hidden. Add it to src/lib/video.ts.`);
@@ -36,7 +39,7 @@ export interface VideoSetting {
   label: string;
   /** menu group, as in CS2 */
   group: "Display" | "Advanced Video";
-  read: (cfg: Cfg) => string | undefined;
+  read: (cfg: Cfg) => VideoValue | undefined;
 }
 
 /**
@@ -50,10 +53,10 @@ export const VIDEO_SETTINGS: VideoSetting[] = [
     label: "Display Mode",
     group: "Display",
     read: (c) => {
-      const fs = v(c, "fullscreen");
+      const fs = setting(c, "fullscreen");
       if (fs === undefined) return undefined;
       if (fs === "1") return "Fullscreen";
-      return v(c, "nowindowborder") === "1" ? "Fullscreen Windowed" : "Windowed";
+      return setting(c, "nowindowborder") === "1" ? "Fullscreen Windowed" : "Windowed";
     },
   },
   {
@@ -65,8 +68,8 @@ export const VIDEO_SETTINGS: VideoSetting[] = [
     label: "Resolution",
     group: "Display",
     read: (c) => {
-      const w = v(c, "defaultres");
-      const h = v(c, "defaultresheight");
+      const w = setting(c, "defaultres");
+      const h = setting(c, "defaultresheight");
       return w && h ? `${w}x${h}` : undefined;
     },
   },
@@ -74,8 +77,8 @@ export const VIDEO_SETTINGS: VideoSetting[] = [
     label: "Refresh Rate",
     group: "Display",
     read: (c) => {
-      const n = Number(v(c, "refreshrate_numerator"));
-      const d = Number(v(c, "refreshrate_denominator") ?? 1);
+      const n = Number(setting(c, "refreshrate_numerator"));
+      const d = Number(setting(c, "refreshrate_denominator") ?? 1);
       return n > 0 && d > 0 ? `${Math.round(n / d)}Hz` : undefined;
     },
   },
@@ -84,15 +87,15 @@ export const VIDEO_SETTINGS: VideoSetting[] = [
   {
     label: "Wait for Vertical Sync",
     group: "Advanced Video",
-    read: (c) => pick(c, "mat_vsync", { "0": "Disabled", "1": "Enabled" }),
+    read: (c) => pick(c, "mat_vsync", { "0": false, "1": true }),
   },
   {
     label: "Multisampling Anti-Aliasing Mode",
     group: "Advanced Video",
     read: (c) => {
-      const s = v(c, "msaa_samples");
+      const s = setting(c, "msaa_samples");
       if (s === undefined) return undefined;
-      if (s === "0") return v(c, "r_csgo_cmaa_enable") === "1" ? "CMAA2" : "None";
+      if (s === "0") return setting(c, "r_csgo_cmaa_enable") === "1" ? "CMAA2" : "None";
       return pick(c, "msaa_samples", { "2": "2X MSAA", "4": "4X MSAA", "8": "8X MSAA" });
     },
   },
@@ -137,7 +140,7 @@ export const VIDEO_SETTINGS: VideoSetting[] = [
   {
     label: "Ambient Occlusion",
     group: "Advanced Video",
-    read: (c) => pick(c, "videocfg_ao_detail", { "0": "Disabled", "1": "Medium", "2": "High" }),
+    read: (c) => pick(c, "videocfg_ao_detail", { "0": false, "1": "Medium", "2": "High" }),
   },
   {
     label: "High Dynamic Range",
@@ -159,6 +162,6 @@ export const VIDEO_SETTINGS: VideoSetting[] = [
   {
     label: "NVIDIA Reflex Low Latency",
     group: "Advanced Video",
-    read: (c) => pick(c, "r_low_latency", { "0": "Disabled", "1": "Enabled", "2": "Enabled + Boost" }),
+    read: (c) => pick(c, "r_low_latency", { "0": false, "1": true, "2": "Enabled + Boost" }),
   },
 ];

@@ -19,58 +19,29 @@
  * raw input (Pointer Lock `unadjustedMovement`), CS2's fixed 73.74° vertical
  * FOV, and your scaling (stretched / black bars / native) reproduced by
  * rendering at the in-game resolution and stretching it like the GPU does.
- * All math lives in src/lib/sens.ts.
+ * The view math lives in src/lib/sens.ts; the scoring (flick analysis, radar,
+ * flick-match estimate) in src/lib/sens-stats.ts.
  */
 import Base from "../layouts/Base.astro";
 import Icon from "../components/Icon.astro";
-import { profile, getAutoexec } from "../lib/content";
+import { profile, dpi, sensitivity, scaling, crosshairLook, viewmodel, siteBase } from "../lib/content";
 import { videoCfg } from "../lib/video";
+import { crosshairGeometry } from "../lib/crosshair";
 
-// Pistol placement from the owner's autoexec (CS2 defaults if a line is missing).
-const cfg = getAutoexec();
-const cvar = (name: string, fallback: number) => {
-  const m = new RegExp(`^\\s*${name}\\s+"?(-?[\\d.]+)`, "m").exec(cfg);
-  const v = m ? Number(m[1]) : NaN;
-  return Number.isFinite(v) ? v : fallback;
-};
-const viewmodel = {
-  fov: cvar("viewmodel_fov", 68),
-  x: cvar("viewmodel_offset_x", 1),
-  y: cvar("viewmodel_offset_y", 1),
-  z: cvar("viewmodel_offset_z", -1),
-  left: /^\s*cl_prefer_lefthanded\s+"?(true|1)\b/m.test(cfg),
-};
-
-const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+// Pistol placement: profile.viewmodel, or CS2's defaults while it's unknown (viewmodel.todo).
+const pistolPlacement = viewmodel ?? { fov: 68, x: 1, y: 1, z: -1, left: false };
 
 // Defaults: the site owner's own setup (visitors can change everything).
-const scalingText = (profile.video.scalingMode ?? "").toLowerCase();
 const defaults = {
-  dpi: profile.mouse.dpi,
-  sens: profile.mouse.sensitivity,
+  dpi: dpi ?? 800,
+  sens: sensitivity ?? 1,
   gameW: Number(videoCfg["setting.defaultres"]) || 1280,
   gameH: Number(videoCfg["setting.defaultresheight"]) || 960,
-  scaling: scalingText.includes("black") ? "blackbars" : scalingText.includes("native") ? "native" : "stretched",
+  scaling,
 };
 
-// Crosshair (same literal-pixel geometry as the Settings preview), drawn in game pixels.
-const c = profile.crosshair;
-const t = Math.max(1, c.thickness);
-const len = Math.max(0, c.length);
-const h = t / 2;
-const inner = Math.max(0, h + c.gap);
-const V = Math.max(10, Math.ceil(2 * (inner + len)) + 6);
-const mid = V / 2;
-const xRects = len > 0
-  ? [
-      { x: mid + inner, y: mid - h, w: len, h: t },
-      { x: mid - inner - len, y: mid - h, w: len, h: t },
-      { x: mid - h, y: mid + inner, w: t, h: len },
-      ...(c.tStyle ? [] : [{ x: mid - h, y: mid - inner - len, w: t, h: len }]),
-    ]
-  : [];
-if (c.dot) xRects.push({ x: mid - h, y: mid - h, w: t, h: t });
-const xOpacity = Math.min(1, Math.max(0, c.alpha / 255));
+// Crosshair: the same literal-pixel geometry as the Settings preview, drawn in game pixels.
+const xh = crosshairLook ? { ...crosshairGeometry(crosshairLook), color: crosshairLook.color } : null;
 ---
 
 <Base
@@ -78,20 +49,27 @@ const xOpacity = Math.min(1, Math.max(0, c.alpha / 255));
   description="Test and find your CS2 sensitivity in the browser, 1-to-1: same turn per mouse count, same field of view, same stretched or black-bars view."
   petals={false}
 >
-  <main id="main" class="app" data-app data-defaults={JSON.stringify(defaults)} data-viewmodel={JSON.stringify(viewmodel)}>
+  <main id="main" class="app" data-app data-defaults={JSON.stringify(defaults)} data-viewmodel={JSON.stringify(pistolPlacement)}>
     <!-- ---------- the room ---------- -->
     <div class="app__view" data-view>
       <canvas class="app__canvas" data-canvas></canvas>
       <svg
         class="app__xh"
         data-xh
-        data-px={V}
-        viewBox={`0 0 ${V} ${V}`}
+        data-px={xh?.size ?? 10}
+        viewBox={`0 0 ${xh?.size ?? 10} ${xh?.size ?? 10}`}
         preserveAspectRatio="none"
         shape-rendering="crispEdges"
         aria-hidden="true"
       >
-        {xRects.map((r) => <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={c.color} fill-opacity={xOpacity} />)}
+        {xh && (
+          <>
+            {xh.outline > 0 && xh.rects.map((r) => (
+              <rect x={r.x - xh.outline} y={r.y - xh.outline} width={r.w + xh.outline * 2} height={r.h + xh.outline * 2} fill="#000" fill-opacity={xh.opacity} />
+            ))}
+            {xh.rects.map((r) => <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={xh.color} fill-opacity={xh.opacity} />)}
+          </>
+        )}
       </svg>
       <span class="app__hit" data-hit aria-hidden="true"></span>
     </div>
@@ -112,7 +90,7 @@ const xOpacity = Math.min(1, Math.max(0, c.alpha / 255));
     <div class="app__menu" data-menu>
       <form class="app__panel" data-setup autocomplete="off">
         <header class="app__head">
-          <a class="app__back" href={`${base}#settings`}>
+          <a class="app__back" href={`${siteBase}#settings`}>
             <span aria-hidden="true">←</span> Back to {profile.handle}
           </a>
           <h1 class="display app__title">Sensitivity tester</h1>
@@ -693,7 +671,23 @@ const xOpacity = Math.min(1, Math.max(0, c.alpha / 255));
     Vector3,
     WebGLRenderer,
   } from "three";
-  import { M_YAW, M_PITCH, PITCH_LIMIT, VFOV, cm360, eDPI, degPerCount, viewModel, aspectLabel, type Scaling } from "../lib/sens";
+  import { M_YAW, M_PITCH, PITCH_LIMIT, VFOV, cm360, eDPI, degPerCount, viewModel, aspectLabel, rad, type Scaling } from "../lib/sens";
+  import {
+    fmt,
+    mulberry32,
+    analyseFlick,
+    statLine,
+    summarise,
+    radarSvg,
+    flickLine,
+    flickMatch,
+    MIN_FLICKS,
+    type Track,
+    type RunStats,
+    type Summary,
+    type Side,
+    type FlickPoint,
+  } from "../lib/sens-stats";
   import hitSoundUrl from "../assets/sfx/hit.mp3?url";
   import { createViewmodel } from "../lib/viewmodel";
 
@@ -715,8 +709,6 @@ const xOpacity = Math.min(1, Math.max(0, c.alpha / 255));
   const hudOut = (k: string) => $<HTMLElement>(`[data-hud="${k}"]`);
 
   const STORE = "sens-tester:v1";
-  const fmt = (n: number, d = 2) => (Number.isFinite(n) ? n.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: 0 }) : "–");
-  const rad = (d: number) => (d * Math.PI) / 180;
 
   /* ---------- capability checks ---------- */
   const finePointer = matchMedia("(pointer: fine)").matches;
@@ -945,15 +937,6 @@ const xOpacity = Math.min(1, Math.max(0, c.alpha / 255));
   let spawnedAt = 0;
   let spawnTimer = 0;
 
-  /** Small seeded PRNG, so A and B in a round get the identical target sequence. */
-  function mulberry32(seed: number) {
-    return () => {
-      seed = (seed + 0x6d2b79f5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
   let rand = mulberry32(1);
 
   const CEIL_Y = 10 - EYE; // room is 10 m tall, eye at 1.7 m
@@ -1030,158 +1013,7 @@ const xOpacity = Math.min(1, Math.max(0, c.alpha / 255));
     track = { t0: spawnedAt, y0: yaw, p0: pitch, dx: ((((tYaw - yaw) % 360) + 540) % 360) - 180, dy: tPitch - pitch, s: [] };
   }
 
-  /* ---------- flick analysis: did the first flick overshoot or stop short? ---------- */
-  /** Aim path for the current target: start aim, offset to the target centre (degrees), samples [t, yaw, pitch, …]. */
-  interface Track { t0: number; y0: number; p0: number; dx: number; dy: number; s: number[] }
-  interface Flick {
-    over: number; // where the first flick stopped, along the line to the target: +8 = 8% past it, −7 = 7% short
-    side: number; // sideways drift at that point, % of the flick distance
-    corr: number; // aim movement after the flick until the hit, % of the flick distance
-    dist: number; // flick distance, degrees
-  }
   let track: Track | null = null;
-
-  const MIN_FLICK = 2; // degrees: anything smaller is too short to read over / under
-  const SPEED_WINDOW = 16; // ms: speeds are measured over this window (smooths 1000 Hz+ mice)
-  const STOP_GAP = 50; // ms without any movement = the hand stopped
-
-  /**
-   * Splits the path into the first fast flick and the fix-ups after it: the flick
-   * ends at the first point after peak speed where the speed falls below 15% of
-   * the peak, the aim starts moving back, or the mouse goes still.
-   */
-  function analyseFlick(tr: Track): Flick | null {
-    const L = Math.hypot(tr.dx, tr.dy);
-    if (L < MIN_FLICK || tr.s.length < 6) return null;
-    const t = [tr.t0], a = [0], q = [0]; // time, fraction along the line, sideways (deg)
-    for (let i = 0; i < tr.s.length; i += 3) {
-      const ux = tr.s[i + 1] - tr.y0, uy = tr.s[i + 2] - tr.p0;
-      t.push(tr.s[i]);
-      a.push((ux * tr.dx + uy * tr.dy) / (L * L));
-      q.push((ux * tr.dy - uy * tr.dx) / L);
-    }
-    const n = t.length;
-    const v = new Array<number>(n).fill(0); // speed, deg/s
-    const va = new Array<number>(n).fill(0); // speed towards the target, deg/s
-    for (let i = 1, j = 0; i < n; i++) {
-      while (j < i - 1 && t[i] - t[j + 1] >= SPEED_WINDOW) j++;
-      const dt = (t[i] - t[j]) / 1000;
-      if (dt <= 0) continue;
-      va[i] = ((a[i] - a[j]) * L) / dt;
-      v[i] = Math.hypot((a[i] - a[j]) * L, q[i] - q[j]) / dt;
-    }
-    // The FIRST fast movement is the flick, even when a fix-up after a big undershoot is faster:
-    // the first point above 30% of the top speed, then on up to that movement's own peak.
-    let top = 0;
-    for (let i = 1; i < n; i++) top = Math.max(top, v[i]);
-    if (top < 20) return null; // a slow drag, not a flick
-    let peak = 1;
-    while (peak < n - 1 && v[peak] < top * 0.3) peak++;
-    while (peak < n - 1 && v[peak + 1] >= v[peak] && t[peak + 1] - t[peak] <= STOP_GAP) peak++;
-    let end = n - 1;
-    for (let i = peak + 1; i < n; i++) {
-      if (t[i] - t[i - 1] > STOP_GAP) { end = i - 1; break; }
-      if (v[i] < v[peak] * 0.15 || va[i] <= 0) { end = i; break; }
-    }
-    // the furthest point reached during the flick is where it landed
-    let land = peak;
-    for (let i = peak; i <= end; i++) if (a[i] > a[land]) land = i;
-    let after = 0;
-    for (let i = land + 1; i < n; i++) after += Math.hypot((a[i] - a[i - 1]) * L, q[i] - q[i - 1]);
-    return {
-      over: Math.max(-100, Math.min(100, (a[land] - 1) * 100)),
-      side: (Math.abs(q[land]) / L) * 100,
-      corr: (after / L) * 100,
-      dist: L,
-    };
-  }
-
-  interface Summary {
-    n: number; // flicks measured
-    overMean: number;
-    overSd: number;
-    absMean: number;
-    side: number;
-    corr: number;
-    time: number; // s per target
-    hitRate: number; // 0–1
-  }
-  function summarise(s: RunStats): Summary {
-    const f = s.flicks;
-    const overs = f.map((x) => x.over);
-    const m = avg(overs);
-    return {
-      n: f.length,
-      overMean: m,
-      overSd: Math.sqrt(avg(overs.map((o) => (o - m) ** 2))),
-      absMean: avg(overs.map(Math.abs)),
-      side: avg(f.map((x) => x.side)),
-      corr: avg(f.map((x) => x.corr)),
-      time: avg(s.times) / 1000,
-      hitRate: s.shots ? s.hits / s.shots : 0,
-    };
-  }
-
-  /* ---------- radar chart: 6 scores, 0–100, further out = better ---------- */
-  /** 100 at `good`, 0 at `bad`, straight line between. */
-  const score = (v: number, good: number, bad: number) => Math.round(100 * Math.max(0, Math.min(1, (v - bad) / (good - bad))));
-  const AXES: { label: string; score: (m: Summary) => number; detail: (m: Summary) => string; flick?: boolean }[] = [
-    { label: "Flick accuracy", flick: true, score: (m) => score(m.absMean, 0, 30), detail: (m) => `first flick lands ${fmt(m.absMean, 1)}% off target on average` },
-    { label: "Consistency", flick: true, score: (m) => score(m.overSd, 0, 25), detail: (m) => `±${fmt(m.overSd, 1)}% spread from flick to flick` },
-    { label: "Straightness", flick: true, score: (m) => score(m.side, 0, 15), detail: (m) => `drifts ${fmt(m.side, 1)}% to the side` },
-    { label: "Smoothness", flick: true, score: (m) => score(m.corr, 0, 60), detail: (m) => `${fmt(m.corr, 0)}% extra movement to finish` },
-    { label: "Speed", score: (m) => score(m.time, 0.35, 1.5), detail: (m) => `${fmt(m.time, 2)} s per target` },
-    { label: "Hit rate", score: (m) => score(m.hitRate, 1, 0.4), detail: (m) => `${Math.round(m.hitRate * 100)}% of shots hit` },
-  ];
-  const MIN_FLICKS = 3; // fewer measured flicks than this: flick axes read 0
-  const scoresOf = (m: Summary) => AXES.map((ax) => (ax.flick && m.n < MIN_FLICKS ? 0 : ax.score(m)));
-
-  function radarSvg(own: Side, sums: Partial<Record<Side, Summary>>) {
-    const other: Side = own === "A" ? "B" : "A";
-    const mine = sums[own];
-    if (!mine) return "";
-    const W = 330, H = 218, cx = 165, cy = 107, R = 78;
-    const ang = (k: number) => rad(-90 + (360 / AXES.length) * k);
-    const pt = (k: number, v: number) => [cx + ((R * v) / 100) * Math.cos(ang(k)), cy + ((R * v) / 100) * Math.sin(ang(k))];
-    const poly = (vals: number[]) => vals.map((v, k) => pt(k, Math.max(v, 2)).map((n) => n.toFixed(1)).join(",")).join(" ");
-    const col = (s: Side) => `var(--c-${s})`;
-
-    let g = "";
-    for (const lvl of [25, 50, 75, 100]) g += `<polygon class="rd-ring${lvl === 100 ? " rd-ring--outer" : ""}" points="${poly(AXES.map(() => lvl))}"/>`;
-    AXES.forEach((ax, k) => {
-      const [x, y] = pt(k, 100);
-      g += `<line class="rd-ring" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
-      const c = Math.cos(ang(k)), s = Math.sin(ang(k));
-      const [lx, ly] = [cx + (R + 10) * c, cy + (R + 10) * s];
-      const anchor = c > 0.3 ? "start" : c < -0.3 ? "end" : "middle";
-      const dy = s < -0.5 ? -3 : s > 0.5 ? 11 : 4;
-      g += `<text class="rd-label" x="${lx.toFixed(1)}" y="${(ly + dy).toFixed(1)}" text-anchor="${anchor}">${ax.label}</text>`;
-    });
-    const theirs = sums[other];
-    if (theirs) g += `<polygon class="rd-ghost" stroke="${col(other)}" points="${poly(scoresOf(theirs))}"/>`;
-    const vals = scoresOf(mine);
-    g += `<polygon class="rd-own" fill="${col(own)}" stroke="${col(own)}" points="${poly(vals)}"/>`;
-    vals.forEach((v, k) => {
-      const [x, y] = pt(k, Math.max(v, 2));
-      const ax = AXES[k];
-      const why = ax.flick && mine.n < MIN_FLICKS ? "not enough flicks measured" : ax.detail(mine);
-      g += `<circle class="rd-dot" fill="${col(own)}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5"/>`;
-      g += `<circle class="rd-hit" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12"><title>Sens ${own} · ${ax.label}: ${v}/100 (${why})</title></circle>`;
-    });
-    const desc = AXES.map((ax, k) => `${ax.label} ${vals[k]}`).join(", ");
-    const legend = `<p class="rd-legend"><span><i style="--c:${col(own)}"></i>Sens ${own}</span>${
-      theirs ? `<span><i class="is-ghost" style="--c:${col(other)}"></i>Sens ${other}</span>` : ""
-    }</p>`;
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sens ${own} scores out of 100: ${desc}">${g}</svg>${legend}`;
-  }
-
-  /** "Flicks overshoot by 8% on average" — the direction the radar can't show. */
-  function flickLine(m: Summary) {
-    if (m.n < MIN_FLICKS) return "Not enough flicks to read over / under.";
-    const pct = Math.abs(m.overMean);
-    if (pct < 3) return `Flicks land <b>on target</b> on average (${m.n} measured)`;
-    return `Flicks <b>${m.overMean > 0 ? "overshoot" : "stop short"} by ${fmt(pct, 0)}%</b> on average (${m.n} measured)`;
-  }
 
   const fwd = new Vector3();
   /** Ray from the eye through the crosshair vs. the target sphere. */
@@ -1194,13 +1026,9 @@ const xOpacity = Math.min(1, Math.max(0, c.alpha / 255));
     return target.position.lengthSq() - along * along <= targetR * targetR;
   }
 
-  interface RunStats { shots: number; hits: number; times: number[]; flicks: Flick[] }
   interface Run { stats: RunStats; total: number | null; onDone?: (s: RunStats) => void }
   let run: Run | null = null;
 
-  const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
-  const statLine = (s: RunStats) =>
-    `${s.hits} hits · ${s.shots ? Math.round((s.hits / s.shots) * 100) : 0}% accuracy · ${fmt(avg(s.times) / 1000, 2)} s per target`;
 
   function startRun(sens: number, total: number | null, seed: number, onDone?: (s: RunStats) => void, firstDelay = 600) {
     clearTimeout(spawnTimer);
@@ -1360,7 +1188,6 @@ const xOpacity = Math.min(1, Math.max(0, c.alpha / 255));
 
   /* ---------- modes & the sensitivity finder ---------- */
   type Mode = "free" | "finder";
-  type Side = "A" | "B";
   type Phase = "idle" | "A" | "B" | "choose" | "done";
   const ROUNDS = 7;
   const TARGETS = 12;
@@ -1376,27 +1203,9 @@ const xOpacity = Math.min(1, Math.max(0, c.alpha / 255));
     stats: {} as Partial<Record<Side, RunStats>>,
     seed: 1,
     history: [] as { round: number; A: number; B: number; picked: Side }[],
-    flickLog: [] as { sens: number; over: number }[], // every finished test's average over / under
+    flickLog: [] as FlickPoint[], // every finished test's average over / under
   };
 
-  /**
-   * Flick-match estimate: fit a line through (sens, average over/under) for every
-   * test and find where it crosses 0 (flicks land on target). Only shown when
-   * higher sens really did overshoot more, and the answer is inside the tested range.
-   */
-  function flickMatch() {
-    const pts = finder.flickLog;
-    if (pts.length < 6) return null;
-    const mx = avg(pts.map((p) => p.sens)), my = avg(pts.map((p) => p.over));
-    let sxx = 0, sxy = 0;
-    for (const p of pts) { sxx += (p.sens - mx) ** 2; sxy += (p.sens - mx) * (p.over - my); }
-    if (sxx <= 0) return null;
-    const b = sxy / sxx;
-    if (b <= 0) return null;
-    const s0 = mx - my / b;
-    const lo = Math.min(...pts.map((p) => p.sens)), hi = Math.max(...pts.map((p) => p.sens));
-    return s0 >= lo && s0 <= hi ? Math.round(s0 * 100) / 100 : null;
-  }
   const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
   function finderReset() {
@@ -1498,7 +1307,7 @@ const xOpacity = Math.min(1, Math.max(0, c.alpha / 255));
       $<HTMLElement>("[data-result]").textContent = String(res);
       $<HTMLElement>("[data-result-meta]").textContent = `eDPI ${fmt(eDPI(setup.dpi, res), 0)} · ${fmt(cm360(setup.dpi, res), 1)} cm/360 at ${setup.dpi} DPI`;
       $<HTMLElement>("[data-result-cmd]").textContent = `sensitivity ${res}`;
-      const fm = flickMatch();
+      const fm = flickMatch(finder.flickLog);
       const fmEl = $<HTMLElement>("[data-flickmatch]");
       fmEl.hidden = fm === null;
       if (fm !== null)
@@ -1779,7 +1588,7 @@ const xOpacity = Math.min(1, Math.max(0, c.alpha / 255));
         flicks: run ? [...run.stats.flicks] : null,
         finderStats: finder.stats,
         flickLog: finder.flickLog,
-        flickMatch: flickMatch(),
+        flickMatch: flickMatch(finder.flickLog),
       };
     };
   }

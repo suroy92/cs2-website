@@ -7,18 +7,22 @@
 import RevealButton from "./RevealButton.astro";
 import CrosshairPreview from "./CrosshairPreview.astro";
 import SectionHeading from "./SectionHeading.astro";
-import type { Tab } from "../lib/content";
-import type { Profile } from "../lib/types";
+import KeyValueList from "./KeyValueList.astro";
+import { siteBase, type Tab } from "../lib/content";
+import type { CrosshairLook } from "../lib/crosshair";
 
 interface Props {
   tabs: Tab[];
-  crosshair: Profile["crosshair"];
+  /** the line under the heading; none when null */
+  lede: string | null;
+  /** null: a crosshair value the preview needs is unknown, so no preview */
+  crosshair: CrosshairLook | null;
   crosshairCode: string | null;
   /** autoexec.cfg contents, base64-encoded (exact bytes) */
   autoexec: string;
 }
-const { tabs, crosshair, crosshairCode, autoexec } = Astro.props;
-const sensHref = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}sens`;
+const { tabs, lede, crosshair, crosshairCode, autoexec } = Astro.props;
+const sensHref = `${siteBase}sens`;
 
 /** Launch options → wrap-safe groups: each option stays with its value,
  *  e.g. "-fullscreen", "+exec autoexec.cfg", "-allow_third_party_software". */
@@ -39,7 +43,7 @@ const launchGroups = (s: string): string[] => {
 
 <section class="section section--tint" id="settings" data-panel data-label="Settings" aria-labelledby="settings-title">
   <div class="container">
-    <SectionHeading id="settings-title" title="Settings" lede="Exactly what I run. Copy what you like." />
+    <SectionHeading id="settings-title" title="Settings" lede={lede ?? undefined} />
 
     <div class="st card moon-glow" data-tabs>
       <div class="st__tablist-wrap">
@@ -71,49 +75,25 @@ const launchGroups = (s: string): string[] => {
         >
           {t.id === "crosshair" ? (
             <div class="st__xh">
-              <div class="st__xh-preview">
-                <CrosshairPreview {...crosshair}>
-                  {crosshairCode && (
-                    <RevealButton slot="action" class="st__xh-copy" variant="primary" size="sm" icon="copy" label="Copy crosshair code" data-copy={crosshairCode} data-copy-msg="Crosshair code copied" />
-                  )}
-                </CrosshairPreview>
-              </div>
-              <dl class="kv">
-                {t.rows.map((r) => (
-                  <div class="kv__row">
-                    <dt>{r.label}</dt>
-                    <dd>
-                      {r.label === "Color" && <span class="kv__swatch" style={`background:${r.value}`} aria-hidden="true" />}
-                      {r.kind === "bool" ? <span class:list={["kv__bool", { "is-on": r.on }]}>{r.value}</span> : r.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+              {crosshair && (
+                <div class="st__xh-preview">
+                  <CrosshairPreview look={crosshair}>
+                    {crosshairCode && (
+                      <RevealButton slot="action" class="st__xh-copy" variant="primary" size="sm" icon="copy" label="Copy crosshair code" data-copy={crosshairCode} data-copy-msg="Crosshair code copied" />
+                    )}
+                  </CrosshairPreview>
+                </div>
+              )}
+              <KeyValueList rows={t.rows} />
             </div>
           ) : t.id === "launch" && t.code ? (
             <div class="codeblock">
               <pre><code>{launchGroups(t.code).map((g, i) => (<>{i > 0 && " "}<span class="codeblock__tok">{g}</span></>))}</code></pre>
               <RevealButton class="codeblock__copy" size="sm" icon="copy" label="Copy" data-copy={t.code} data-copy-msg="Launch options copied" />
             </div>
-          ) : t.id === "binds" ? (
-            <dl class="kv">
-              {t.rows.map((r) => (
-                <div class="kv__row">
-                  <dt>{r.label}</dt>
-                  <dd><kbd class="kv__key">{r.value}</kbd></dd>
-                </div>
-              ))}
-            </dl>
           ) : (
             <>
-              <dl class="kv">
-                {t.rows.map((r) => (
-                  <div class="kv__row">
-                    <dt>{r.label}</dt>
-                    <dd>{r.kind === "bool" ? <span class:list={["kv__bool", { "is-on": r.on }]}>{r.value}</span> : r.value}</dd>
-                  </div>
-                ))}
-              </dl>
+              <KeyValueList rows={t.rows} />
               {t.id === "mouse" && (
                 <div class="st__cta">
                   <p>Find your ideal sensitivity: test any CS2 sens 1-to-1 in your browser.</p>
@@ -207,57 +187,6 @@ const launchGroups = (s: string): string[] => {
   }
   .st__panel:focus-visible { outline-offset: -2px; }
 
-  /* Key / value rows */
-  .kv {
-    margin: 0;
-    display: grid;
-    gap: 0 40px;
-  }
-  @media (min-width: 640px) {
-    .kv { grid-template-columns: 1fr 1fr; }
-  }
-  .kv__row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center; /* label (Inter) and value (Share Tech Mono) have different metrics */
-    gap: 16px;
-    padding: 12px 2px;
-    border-bottom: 1px solid var(--border);
-  }
-  .kv dt { color: var(--text-muted); font-size: 0.9375rem; }
-  .kv dd {
-    margin: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-family: var(--font-value);
-    font-weight: 600;
-    font-size: 1rem;
-    line-height: 1.35;
-    color: var(--cream);
-    text-align: right;
-  }
-  .kv__bool {
-    padding: 1px 8px;
-    border-radius: 6px;
-    font-size: 0.8125rem;
-    line-height: 1.4;
-    color: var(--text-muted);
-    border: 1px solid var(--border-strong);
-  }
-  .kv__bool.is-on { color: var(--moon-red-text); border-color: rgba(232, 38, 59, 0.55); background: rgba(232, 38, 59, 0.08); }
-  .kv__swatch { width: 14px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3); }
-  .kv__key {
-    font-family: var(--font-value);
-    font-weight: 600;
-    font-size: 0.875rem;
-    padding: 2px 8px;
-    border-radius: 6px;
-    border: 1px solid var(--border-strong);
-    border-bottom-width: 3px;
-    background: color-mix(in srgb, var(--bg-deep) 50%, transparent);
-  }
-
   /* Crosshair tab layout */
   .st__xh {
     display: grid;
@@ -265,12 +194,12 @@ const launchGroups = (s: string): string[] => {
     align-items: start;
   }
   /* preview spans the card; the settings sit underneath in columns */
-  .st__xh .kv { grid-template-columns: 1fr; }
+  .st__xh :global(.kv) { grid-template-columns: 1fr; }
   @media (min-width: 640px) {
-    .st__xh .kv { grid-template-columns: 1fr 1fr; gap: 0 32px; }
+    .st__xh :global(.kv) { grid-template-columns: 1fr 1fr; gap: 0 32px; }
   }
   @media (min-width: 1024px) {
-    .st__xh .kv { grid-template-columns: repeat(3, 1fr); }
+    .st__xh :global(.kv) { grid-template-columns: repeat(3, 1fr); }
   }
   .st__xh-preview { display: grid; gap: 14px; }
   .st__xh-copy { width: 100%; }

@@ -4,8 +4,9 @@
  * (simpleicons.org, CC0); the logos themselves remain their owners' trademarks
  * and are used only to label links to those sites. CSStats.gg has no published
  * vector logo, so its bold italic "CS" mark is set in the site's display font.
- * Returns nothing for a site without a known logo (callers fall back to a line icon).
+ * A site without a known logo (e.g. Leetify) gets the generic external-link icon.
  */
+import Icon from "./Icon.astro";
 import type { LinkKey } from "../lib/types";
 
 interface Props {
@@ -37,5 +38,7 @@ const PATHS: Partial<Record<LinkKey, string>> = {
     <svg class={cls} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
       <path d={PATHS[kind]} />
     </svg>
-  ) : null
+  ) : (
+    <Icon name="external" size={size} class={cls} />
+  )
 }

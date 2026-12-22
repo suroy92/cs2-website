@@ -1,5 +1,7 @@
 /** Shape of src/data/profile.ts. Optional fields can simply be omitted. */
 
+import type { ScalingMode } from "./sens";
+
 export type LinkKey =
   | "steam"
   | "csstats"
@@ -15,13 +17,15 @@ export type LinkKey =
 
 export interface Profile {
   handle: string;
+  /** the end of the handle drawn in red in the wordmark (nav, first screen, footer), e.g. "1x" */
+  handleAccent?: string;
   displayName: string;
   /** the line under the wordmark on the first screen */
   tagline: string;
+  /** the line under the Settings heading */
+  settingsLede?: string;
   /** an imported image (src/assets/…), or an image URL (used in search engines' profile data) */
   avatar: ImageMetadata | string;
-  steamId64?: string;
-  stats: { cs2Hours: number; steamLevel?: number; playingSince: number; apexHours?: number };
   /** One URL, or a list for several accounts (first = main, the rest are labelled "alt"). Shown in the footer. */
   links: Partial<Record<LinkKey, string | string[]>>;
   mouse: {
@@ -29,7 +33,8 @@ export interface Profile {
     sensitivity: number;
     zoomSensitivity?: number;
     pollingRate?: number;
-    todo?: string[];
+    /** fields to hide until they're confirmed */
+    todo?: Array<"dpi" | "sensitivity" | "zoomSensitivity" | "pollingRate">;
   };
   crosshair: {
     code: string;
@@ -52,13 +57,16 @@ export interface Profile {
     offsetY: number;
     offsetZ: number;
     presetPos?: number;
+    /** cl_prefer_lefthanded */
+    leftHanded?: boolean;
     todo?: boolean;
   };
   /** Everything else in the Video tab comes from src/data/cs2_video.txt (see lib/video.ts). */
   video: {
     brightness?: string;
     boostPlayerContrast?: boolean;
-    scalingMode?: string;
+    /** GPU driver scaling */
+    scalingMode?: ScalingMode;
     maxFps?: number;
   };
   launchOptions: string;

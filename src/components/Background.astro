@@ -11,7 +11,7 @@
  * A "veil" darkens the scene while you read (toggled once the intro
  * scrolls away), so text over busy areas stays readable.
  */
-import { getBackground, sky, TALL, DESKTOP_SIZES, PHONE_SIZES } from "../lib/background";
+import { getBackground, sky, TALL, BG_SIZES } from "../lib/background";
 
 const bg = await getBackground();
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
@@ -29,15 +29,15 @@ const vars = [
 
 <div class="bg" aria-hidden="true" style={vars}>
   <picture class="bg__main">
-    <source media={TALL} type="image/avif" srcset={bg.phoneTop.avif} sizes={PHONE_SIZES} />
-    <source media={TALL} type="image/webp" srcset={bg.phoneTop.webp} sizes={PHONE_SIZES} />
-    <source type="image/avif" srcset={bg.desktop.avif} sizes={DESKTOP_SIZES} />
-    <source type="image/webp" srcset={bg.desktop.webp} sizes={DESKTOP_SIZES} />
+    <source media={TALL} type="image/avif" srcset={bg.phoneTop.avif} sizes={BG_SIZES} />
+    <source media={TALL} type="image/webp" srcset={bg.phoneTop.webp} sizes={BG_SIZES} />
+    <source type="image/avif" srcset={bg.desktop.avif} sizes={BG_SIZES} />
+    <source type="image/webp" srcset={bg.desktop.webp} sizes={BG_SIZES} />
     <img src={bg.desktop.fallback} alt="" width={bg.desktop.width} height={bg.desktop.height} decoding="async" fetchpriority="high" />
   </picture>
   <picture class="bg__bottom">
-    <source media={TALL} type="image/avif" srcset={bg.phoneBottom.avif} sizes={PHONE_SIZES} />
-    <source media={TALL} type="image/webp" srcset={bg.phoneBottom.webp} sizes={PHONE_SIZES} />
+    <source media={TALL} type="image/avif" srcset={bg.phoneBottom.avif} sizes={BG_SIZES} />
+    <source media={TALL} type="image/webp" srcset={bg.phoneBottom.webp} sizes={BG_SIZES} />
     <img src={BLANK} alt="" width={bg.phoneBottom.width} height={bg.phoneBottom.height} decoding="async" />
   </picture>
   <div class="bg__veil"></div>

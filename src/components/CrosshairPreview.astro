@@ -1,11 +1,7 @@
 ---
 /**
  * Live crosshair preview, rendered as crisp SVG at build time from the
- * crosshair values in profile.ts, drawn as literal pixels:
- *   thickness → arm width in px
- *   length    → arm length in px
- *   gap       → px of empty space between each arm and the center
- *               (the center itself is a thickness × thickness square)
+ * crosshair values in profile.ts, drawn as literal pixels (lib/crosshair.ts).
  * Shown at ACTUAL SIZE in real screen pixels: a small script divides by
  * devicePixelRatio, so on a high-DPI / scaled display (or a zoomed browser)
  * a 2px arm is still exactly 2 physical pixels.
@@ -18,45 +14,16 @@
  */
 import { getImage } from "astro:assets";
 import type { ImageMetadata } from "astro";
+import { crosshairGeometry, type CrosshairLook } from "../lib/crosshair";
 
 interface Props {
-  length: number;
-  thickness: number;
-  gap: number;
-  outline: boolean;
-  outlineThickness?: number;
-  dot: boolean;
-  color: string;
-  alpha: number;
-  tStyle: boolean;
+  look: CrosshairLook;
 }
-const p = Astro.props;
+const { look } = Astro.props;
 
-const t = Math.max(1, p.thickness); // arm width (px)
-const len = Math.max(0, p.length); // arm length (px)
-const ot = p.outline ? Math.max(1, Math.round(p.outlineThickness ?? 1)) : 0;
-const h = t / 2;
-// distance from the center to where each arm starts
-const inner = Math.max(0, h + p.gap);
-
-// viewBox = the crosshair's footprint (+ a little margin), in pixels.
-// The SVG is rendered at V × V screen pixels, i.e. 1 unit = 1 pixel.
-const extent = 2 * (inner + len + ot);
-const V = Math.max(10, Math.ceil(extent) + 6);
-const c = V / 2;
-
-type R = { x: number; y: number; w: number; h: number };
-const rects: R[] = [];
-if (len > 0) {
-  rects.push({ x: c + inner, y: c - h, w: len, h: t }); // right
-  rects.push({ x: c - inner - len, y: c - h, w: len, h: t }); // left
-  rects.push({ x: c - h, y: c + inner, w: t, h: len }); // bottom
-  if (!p.tStyle) rects.push({ x: c - h, y: c - inner - len, w: t, h: len }); // top
-}
-if (p.dot) rects.push({ x: c - h, y: c - h, w: t, h: t });
-
-const fillOpacity = Math.min(1, Math.max(0, p.alpha / 255));
-const label = `Crosshair preview: ${p.tStyle ? "T-shaped" : "cross"}, ${p.color} color, length ${p.length}, gap ${p.gap}, thickness ${p.thickness}${p.dot ? ", with center dot" : ""}${p.outline ? ", with outline" : ""}.`;
+// The SVG is rendered at size × size screen pixels, i.e. 1 unit = 1 pixel (see lib/crosshair.ts).
+const { size: V, rects, outline: ot, opacity: fillOpacity } = crosshairGeometry(look);
+const label = `Crosshair preview: ${look.tStyle ? "T-shaped" : "cross"}, ${look.color} color, length ${look.length}, gap ${look.gap}, thickness ${look.thickness}${look.dot ? ", with center dot" : ""}${look.outline ? ", with outline" : ""}.`;
 
 /* ---------- Map backgrounds ---------- */
 const files = import.meta.glob<{ default: ImageMetadata }>("../assets/crosshair-bg/*.{jpg,jpeg,png,webp,avif}", {
@@ -117,7 +84,7 @@ const firstStyle = first ? `--map:url("${first.full}");--map-w:${first.w};--map-
       {ot > 0 && rects.map((r) => (
         <rect x={r.x - ot} y={r.y - ot} width={r.w + ot * 2} height={r.h + ot * 2} fill="#000" fill-opacity={fillOpacity} />
       ))}
-      {rects.map((r) => <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={p.color} fill-opacity={fillOpacity} />)}
+      {rects.map((r) => <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={look.color} fill-opacity={fillOpacity} />)}
     </svg>
     <span class="xh__zoom techno" aria-hidden="true">Actual size</span>
   </div>

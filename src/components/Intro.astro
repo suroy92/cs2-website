@@ -6,27 +6,28 @@
  * scroll cue, sitting in the calm sky in the middle.
  */
 interface Props {
-  tagline: string;
-  handle: string;
+  /** null: no tagline line */
+  tagline: string | null;
+  /** the handle split for the wordmark (lib/content.ts) */
+  wordmark: { head: string; tail: string };
   /** where the scroll cue leads (the next page); no cue without one */
   next?: string;
 }
-const { tagline, handle, next } = Astro.props;
-
-const m = /^(.*?)(1x)$/i.exec(handle);
-const [head, tail] = m ? [m[1], m[2]] : [handle, ""];
+const { tagline, wordmark, next } = Astro.props;
 ---
 
 <section class="intro" id="top" data-intro data-panel data-label="Home" aria-labelledby="intro-title">
   <div class="intro__inner container">
     <h1 id="intro-title" class="wm">
-      <span class="wm__text"><span class="wm__head">{head}</span><span class="wm__tail">{tail}</span></span>
+      <span class="wm__text"><span class="wm__head">{wordmark.head}</span><span class="wm__tail">{wordmark.tail}</span></span>
       <span class="sr-only"> — Counter-Strike 2 settings, gear and videos</span>
     </h1>
 
-    <p class="intro__tagline techno">
-      <span class="intro__tick" aria-hidden="true"></span>{tagline}
-    </p>
+    {tagline && (
+      <p class="intro__tagline techno">
+        <span class="intro__tick" aria-hidden="true"></span>{tagline}
+      </p>
+    )}
   </div>
 
   {next && (
