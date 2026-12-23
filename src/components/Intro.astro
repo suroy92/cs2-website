@@ -176,7 +176,10 @@ const { tagline, wordmark, line, crosshairCode, sensHref, next } = Astro.props;
     color: var(--cream);
     text-decoration: none;
     background: color-mix(in srgb, var(--bg-deep) 35%, transparent);
+    transition: opacity var(--dur) var(--ease), visibility var(--dur);
   }
+  /* only at the very top of the page (set by the script) */
+  .intro__cue.is-gone { opacity: 0; visibility: hidden; }
   .intro__cue:hover { background: color-mix(in srgb, var(--bg-deep) 60%, transparent); }
   .intro__mouse {
     width: 22px;
@@ -225,6 +228,13 @@ const { tagline, wordmark, line, crosshairCode, sensHref, next } = Astro.props;
   const cue = intro?.querySelector<HTMLAnchorElement>(".intro__cue");
   const next = cue && document.querySelector<HTMLElement>(cue.hash);
 
+  // The scroll cue is for the top of the page: gone as soon as scrolling starts, back at the top.
+  if (cue) {
+    const update = () => cue.classList.toggle("is-gone", scrollY > 4);
+    addEventListener("scroll", update, { passive: true });
+    update();
+  }
+
   if (intro && next) {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let gliding = false;
@@ -246,7 +256,7 @@ const { tagline, wordmark, line, crosshairCode, sensHref, next } = Astro.props;
         const fading = e.deltaY < lastDelta; // a trackpad swipe running out
         lastWheel = now;
         lastDelta = e.deltaY;
-        // zooming, sideways scrolling and going back up stay native (going up also interrupts the glide)
+        // zooming, sideways scrolling and going back up stay native
         if (e.ctrlKey || e.shiftKey || e.deltaY <= 0 || Math.abs(e.deltaX) > e.deltaY) return;
 
         // the rest of the same gesture (trackpads keep sending events) must not overshoot
