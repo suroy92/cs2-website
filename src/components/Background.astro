@@ -107,22 +107,12 @@ const vars = [
     transition: opacity 600ms var(--ease);
   }
   :global(body.is-reading) .bg__veil { opacity: 1; }
-
-  /* Greytone: the art fades to grey past the home page's first screen (see tokens.css) */
-  .bg { transition: filter 700ms cubic-bezier(0.4, 0, 0.2, 1); }
-  :global(:root:has(body.is-reading):has([data-intro])) .bg { filter: grayscale(1); }
-  @media (prefers-reduced-motion: reduce) {
-    .bg { transition-duration: 600ms !important; }
-  }
 </style>
 
 <script>
   // Dim the scene once the intro has mostly scrolled away.
-  // (In page mode, PanelRouter toggles body.is-reading per page instead.)
   const intro = document.querySelector("[data-intro]");
-  if (document.documentElement.classList.contains("js-panels")) {
-    // handled by PanelRouter
-  } else if (intro) {
+  if (intro) {
     new IntersectionObserver(([en]) => document.body.classList.toggle("is-reading", en.intersectionRatio < 0.55), {
       threshold: [0, 0.55, 1],
     }).observe(intro);

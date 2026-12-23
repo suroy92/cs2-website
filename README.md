@@ -62,6 +62,7 @@ The **crosshair preview** redraws itself from `length`, `gap`, `thickness`, `col
 ### Wordmark and headings
 - `handle` is the site name. `handleAccent` is the end of it drawn in red in the wordmark (`"1x"` → metron**1x**); leave it out for a plain wordmark.
 - `tagline` is the line under the wordmark on the first screen and the start of the page description.
+- `intro` is the plain line under the tagline that says what visitors can do here. The first screen also shows a **Copy crosshair code** button (when `crosshair.code` is set) and a link to the sens tester (on touch screens, a link to the settings instead).
 - `settingsLede` is the line under the Settings heading.
 
 ### Add a video
@@ -82,28 +83,23 @@ The Videos section, its nav link, and the "More on YouTube" button appear automa
 Thumbnails come from `i.ytimg.com` (max-res, with a fallback to HQ). The player only loads when someone clicks play, using the privacy-friendly `youtube-nocookie.com`.
 
 ### Add or change gear
-Add an entry to `gear` or `pc`. These categories get matching icons: Mouse, Keyboard, Mousepad, Headset, Monitor, Controller. Anything else gets a generic icon.
+Add an entry to `gear` or `pc`. These categories get matching icons: Mouse, Keyboard, Mousepad, Headset, Monitor, Controller. Anything else gets a generic icon. Keep `name` to the brand and model ("Kreo Obsidian 27") and put specs in `note` ("1440p · 200 Hz · IPS"); each item is one row in the list.
 
 ### Add more links
-Uncomment or add `faceit`, `leetify`, `twitch`, `x` or `discord` under `links`. A labelled footer link shows up for each one, with the site's logo (sites without one, like Leetify, get a generic link icon). Give a list of URLs for several accounts: the first is the main one, the rest get an "alt" tag.
+Uncomment or add `faceit`, `leetify`, `twitch`, `x` or `discord` under `links`. A labelled footer link shows up for each one, with the site's logo (sites without one, like Leetify, get a generic link icon). Give a list of URLs for several accounts: the first is the main one, the rest are marked "alt".
 
 ---
 
-## Page navigation (no scrolling)
+## Page layout
 
-Each section is a full-screen **page**: Home → Settings → Gear → Videos (once you add some). The footer is a bar fixed to the bottom of the screen on every page (copyright and a labelled logo link for every account in `profile.links`); on the last page a round back-to-top button appears above it on the right. Moving forward, the current page fades out upward and the next one fades in from below. Going back reverses it, and with reduced motion turned on it's a quick crossfade.
+The home page is one normally scrolling page: Home → Settings → Gear → Videos (once you add some), then the footer (copyright and a labelled logo link for every account in `profile.links`).
 
-- **Greytone:** past the first screen the whole palette fades to neutral greys and the background art to greyscale; only the red accent keeps its colour (plus the crosshair preview and video thumbnails, which are never filtered). Going back to Home brings the colour back. The grey values live in [`src/styles/tokens.css`](src/styles/tokens.css).
-
-- **Ways to move:** nav links, buttons, the mouse wheel or trackpad, a vertical swipe on touch screens, Page Up/Down (and ↑/↓), and the dots on the right edge on desktop.
-- **Long pages:** a page taller than the screen (mostly on phones) scrolls inside itself first. The wheel or swipe only turns the page once you're at its top or bottom edge.
-- **URLs:** every page has one (`/#settings`, `/#gear`…), so links can be shared and the browser's back/forward buttons work.
-- **Without JavaScript:** the pages simply stack and the site scrolls like a normal page.
-- **The code:** all of this lives in [`src/components/PanelRouter.astro`](src/components/PanelRouter.astro). Any `<section data-panel data-label="…">` directly inside `<main>` becomes a page.
+- **Nav:** a fixed bar with Settings, Gear, Videos and the Sens tester (the tester link is hidden on touch screens, since it needs a mouse). The link for the section you're reading is underlined. Links like `/#gear` open at that section.
+- **Background:** the art stays in colour the whole way down; past the first screen a dark veil dims it so text stays readable (see [The background scene](#the-background-scene)).
 
 ## Sensitivity tester (`/sens`)
 
-A full-window app where anyone can aim around a 3D room with their CS2 sensitivity, 1-to-1. It's linked from the **Mouse** tab in Settings (on phones that tab says "Available on desktop" instead). The settings panel opens over the room; **Go** (or Enter) enters fullscreen and captures the mouse; **Esc** brings the settings back. On Chrome and Edge you stay in fullscreen while you adjust; holding Esc leaves fullscreen.
+A full-window app where anyone can aim around a 3D room with their CS2 sensitivity, 1-to-1. It's linked from the nav, the first screen and the **Mouse** tab in Settings (on phones that tab says "Available on desktop" instead). The settings panel opens over the room; **Go** (or Enter) enters fullscreen and captures the mouse; **Esc** brings the settings back. On Chrome and Edge you stay in fullscreen while you adjust; holding Esc leaves fullscreen.
 
 There are two modes:
 
@@ -123,7 +119,7 @@ It's prefilled with your DPI, sens, in-game resolution and scaling mode from `pr
 
 ## The background scene
 
-The art is a **fixed background behind the whole site**. A dark veil fades in on every page except the first one, so text stays readable. There are two versions:
+The art is a **fixed background behind the whole site**. A dark veil fades in once you scroll past the first screen, so text stays readable. There are two versions:
 
 | File | Used when | How |
 |---|---|---|
@@ -194,8 +190,8 @@ src/
   styles/global.css       ← base styles, cards, buttons, chips, toast
   layouts/Base.astro      ← <head>, SEO/OG tags, background, petals
   components/             ← Nav, Intro, Background, SettingsTabs, KeyValueList, CrosshairPreview,
-                            GearColumns, VideoCard, Footer, BrandIcon, RevealButton, SectionHeading,
-                            PanelRouter, Petals, Icon
+                            GearColumns, VideoCard, Footer, BrandIcon, Button, SectionHeading,
+                            Petals, Icon
   pages/index.astro       ← assembles the home page
   pages/sens.astro        ← the sensitivity tester
 scripts/prepare-images.mjs ← phone slices, sky colors, apple-touch-icon.png

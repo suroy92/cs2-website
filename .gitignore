@@ -8,3 +8,6 @@ dist/
 
 # Source artwork kept locally only (not used by the site; contains third-party characters)
 design/*.png
+
+# Screenshot tool output (taste skill)
+.taste-skill/

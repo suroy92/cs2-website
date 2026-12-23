@@ -2,21 +2,31 @@
 /**
  * Intro — first screen. The background scene is behind the whole site,
  * so this is just the wordmark (HTML, echoing the original logo: heavy
- * italic cream type, red "1x", speed-line streaks), the tagline and a
- * scroll cue, sitting in the calm sky in the middle.
+ * italic cream type, red "1x", speed-line streaks), the tagline, a
+ * plain line that says what's here, the two main actions (copy the
+ * crosshair code, open the sens tester) and a scroll cue, all sitting in the
+ * calm sky in the middle.
  */
+import Icon from "./Icon.astro";
+
 interface Props {
   /** null: no tagline line */
   tagline: string | null;
   /** the handle split for the wordmark (lib/content.ts) */
   wordmark: { head: string; tail: string };
+  /** the plain "what's here" line; none when null */
+  line: string | null;
+  /** null: no copy button */
+  crosshairCode: string | null;
+  /** the sens tester page */
+  sensHref: string;
   /** where the scroll cue leads (the next page); no cue without one */
   next?: string;
 }
-const { tagline, wordmark, next } = Astro.props;
+const { tagline, wordmark, line, crosshairCode, sensHref, next } = Astro.props;
 ---
 
-<section class="intro" id="top" data-intro data-panel data-label="Home" aria-labelledby="intro-title">
+<section class="intro" id="top" data-intro aria-labelledby="intro-title">
   <div class="intro__inner container">
     <h1 id="intro-title" class="wm">
       <span class="wm__text"><span class="wm__head">{wordmark.head}</span><span class="wm__tail">{wordmark.tail}</span></span>
@@ -24,16 +34,32 @@ const { tagline, wordmark, next } = Astro.props;
     </h1>
 
     {tagline && (
-      <p class="intro__tagline techno">
-        <span class="intro__tick" aria-hidden="true"></span>{tagline}
-      </p>
+      <p class="intro__tagline">{tagline}</p>
     )}
+
+    {line && <p class="intro__line">{line}</p>}
+
+    <div class="intro__actions">
+      {crosshairCode && (
+        <button class="btn btn--primary" type="button" data-copy={crosshairCode} data-copy-msg="Crosshair code copied">
+          <Icon name="copy" size={18} />Copy crosshair code
+        </button>
+      )}
+      <a class="btn btn--outline intro__sens" href={sensHref}>
+        <Icon name="mouse" size={18} />Try the sens tester
+      </a>
+      {next && (
+        <a class="btn btn--outline intro__settings" href={next}>
+          <Icon name="crosshair" size={18} />See all settings
+        </a>
+      )}
+    </div>
   </div>
 
   {next && (
     <a class="intro__cue" href={next}>
       <span class="intro__mouse" aria-hidden="true"><span class="intro__wheel"></span></span>
-      <span class="techno intro__cue-label">Scroll</span>
+      <span class="intro__cue-label">Scroll</span>
     </a>
   )}
 </section>
@@ -104,32 +130,42 @@ const { tagline, wordmark, next } = Astro.props;
 
   /* ---------- Tagline ---------- */
   .intro__tagline {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-size: clamp(0.8125rem, 1.2vw, 0.9375rem);
-    color: var(--cream);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--bg-deep) 50%, transparent);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    border: 1px solid var(--border);
+    margin-top: -4px;
+    font-size: clamp(1rem, 1.3vw, 1.125rem);
+    font-weight: 500;
+    color: var(--lilac);
+    text-wrap: balance;
+    text-shadow: 0 1px 12px color-mix(in srgb, var(--bg-deep) 90%, transparent);
   }
-  .intro__tick {
-    width: 18px;
-    height: 2px;
-    background: var(--moon-red);
-    box-shadow: 0 4px 0 -0.5px rgba(232, 38, 59, 0.5);
+
+  /* ---------- What's here + actions ---------- */
+  .intro__line {
+    max-width: min(46ch, 100%);
+    font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+    line-height: 1.45;
+    color: var(--text);
+    text-wrap: balance;
+    text-shadow: 0 1px 14px color-mix(in srgb, var(--bg-deep) 90%, transparent);
+  }
+  .intro__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 4px;
+  }
+  /* the tester needs a mouse: touch screens get a link to the settings instead */
+  .intro__settings { display: none; }
+  @media (hover: none) and (pointer: coarse) {
+    .intro__sens { display: none; }
+    .intro__settings { display: inline-flex; }
   }
 
   /* ---------- Scroll cue ---------- */
   .intro__cue {
     position: absolute;
     left: 50%;
-    bottom: calc(var(--footer-h, 0px) + 16px); /* above the fixed footer */
+    bottom: 16px;
     transform: translateX(-50%);
     display: flex;
     flex-direction: column;
@@ -158,7 +194,7 @@ const { tagline, wordmark, next } = Astro.props;
     background: var(--moon-red);
     animation: wheel 1.8s var(--ease) infinite;
   }
-  .intro__cue-label { font-size: 0.625rem; letter-spacing: 0.14em; text-transform: uppercase; }
+  .intro__cue-label { font-size: 0.8125rem; font-weight: 500; }
   @keyframes wheel {
     0% { transform: translateY(0); opacity: 1; }
     70% { transform: translateY(10px); opacity: 0; }

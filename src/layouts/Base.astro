@@ -7,7 +7,6 @@ import "@fontsource/barlow-condensed/800-italic.css";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
-import "@fontsource/exo-2/600.css";
 import "../styles/global.css";
 
 import Petals from "../components/Petals.astro";
@@ -19,8 +18,6 @@ import { getImage } from "astro:assets";
 interface Props {
   title?: string;
   description?: string;
-  /** full-screen page-by-page mode (home page only) */
-  panels?: boolean;
   /** drifting sakura petals (off for the full-window sens tester) */
   petals?: boolean;
 }
@@ -28,7 +25,6 @@ interface Props {
 const {
   title = `${profile.handle} — CS2 settings, gear & videos`,
   description = `${tagline ? `${tagline}. ` : ""}${profile.handle}'s Counter-Strike 2 settings, crosshair, viewmodel, gear, rig, and videos.`,
-  panels = false,
   petals = true,
 } = Astro.props;
 
@@ -47,8 +43,6 @@ const avatarUrl =
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <!-- Home page only: JS available → full-screen page mode (see PanelRouter). Set before first paint. -->
-    {panels && <script is:inline>document.documentElement.classList.add("js-panels");</script>}
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical.href} />
@@ -111,6 +105,31 @@ const avatarUrl =
         clearTimeout(t);
         t = window.setTimeout(() => el.classList.remove("is-visible"), 2200);
       };
+
+      /* ---------- Copy to clipboard ---------- */
+      async function copy(text: string) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {
+          // Fallback for non-secure contexts
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.cssText = "position:fixed;opacity:0";
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand("copy");
+          ta.remove();
+          return ok;
+        }
+      }
+      document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const ok = await copy(btn.dataset.copy!);
+          (window as any).toast?.(ok ? btn.dataset.copyMsg || "Copied" : "Couldn't copy — select it manually");
+        });
+      });
     </script>
   </body>
 </html>

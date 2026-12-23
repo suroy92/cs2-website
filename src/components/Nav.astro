@@ -10,13 +10,12 @@ interface Props {
   /** the handle split for the wordmark (lib/content.ts) */
   wordmark: { head: string; tail: string };
   /** href is "#section" on the home page, or a page path like "/sens" */
-  items: { href: string; label: string; icon?: IconName; current?: boolean }[];
+  items: { href: string; label: string; icon?: IconName; current?: boolean; desktopOnly?: boolean }[];
   /** prefix for home-page anchors when this nav is shown on another page (e.g. "/") */
   home?: string;
 }
 const { handle, wordmark, items, home = "" } = Astro.props;
 const link = (href: string) => (href.startsWith("#") ? `${home}${href}` : href);
-// Desktop shows only the icon; hovering grows the item out to the left, revealing the label.
 const ICON_BY_HREF: Record<string, IconName> = { "#settings": "crosshair", "#gear": "mouse", "#videos": "video" };
 const iconFor = (it: Props["items"][number]): IconName => it.icon ?? ICON_BY_HREF[it.href] ?? "external";
 ---
@@ -36,9 +35,9 @@ const iconFor = (it: Props["items"][number]): IconName => it.icon ?? ICON_BY_HRE
     <ul class="nav__menu" id="nav-menu" data-nav-menu>
       {items.map((it) => (
         <li>
-          <a class:list={["nav__link", "reveal", { "is-active": it.current }]} href={link(it.href)} aria-current={it.current ? "page" : undefined}>
+          <a class:list={["nav__link", { "is-active": it.current, "nav__link--desktop": it.desktopOnly }]} href={link(it.href)} aria-current={it.current ? "page" : undefined}>
             <Icon name={iconFor(it)} size={18} />
-            <span class="reveal__label"><span>{it.label}</span></span>
+            <span>{it.label}</span>
           </a>
         </li>
       ))}
@@ -90,10 +89,10 @@ const iconFor = (it: Props["items"][number]): IconName => it.icon ?? ICON_BY_HRE
   .nav__link {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     padding: 9px 12px;
     border-radius: 8px;
-    font-size: 0.9375rem;
+    font-size: 1rem;
     font-weight: 500;
     color: var(--text);
     text-decoration: none;
@@ -102,9 +101,9 @@ const iconFor = (it: Props["items"][number]): IconName => it.icon ?? ICON_BY_HRE
   }
   .nav__link :global(svg) { flex: none; filter: drop-shadow(0 1px 6px color-mix(in srgb, var(--bg-deep) 70%, transparent)); }
   .nav__link:hover { color: var(--cream); background: color-mix(in srgb, var(--lilac) 10%, transparent); }
-  /* desktop, icon-only: a square button until it grows */
-  @media (hover: hover) and (pointer: fine) and (min-width: 640px) {
-    .nav__link { padding: 9px 10px; gap: 0; }
+  /* the sens tester needs a mouse */
+  @media (hover: none) and (pointer: coarse) {
+    .nav__link--desktop { display: none; }
   }
   .nav__link.is-active { color: var(--cream); box-shadow: inset 0 -2px 0 var(--moon-red); border-radius: 8px 8px 2px 2px; }
 
@@ -148,15 +147,39 @@ const iconFor = (it: Props["items"][number]): IconName => it.icon ?? ICON_BY_HRE
   const toggle = nav.querySelector<HTMLButtonElement>("[data-nav-toggle]")!;
   const menu = nav.querySelector<HTMLElement>("[data-nav-menu]")!;
 
-  // Frosted state. In page mode (html.js-panels) PanelRouter sets it per page.
-  // Otherwise (plain scrolling fallback) a 1px sentinel 24px from the top is
-  // watched with IntersectionObserver — no scroll listener, no layout reads.
-  if (!document.documentElement.classList.contains("js-panels")) {
-    const sentinel = document.createElement("div");
-    sentinel.setAttribute("aria-hidden", "true");
-    sentinel.style.cssText = "position:absolute;top:24px;left:0;width:1px;height:1px;pointer-events:none";
-    document.body.prepend(sentinel);
-    new IntersectionObserver(([en]) => nav.classList.toggle("is-scrolled", !en.isIntersecting)).observe(sentinel);
+  // Frosted state: a 1px sentinel 24px from the top is watched with
+  // IntersectionObserver — no scroll listener, no layout reads.
+  const sentinel = document.createElement("div");
+  sentinel.setAttribute("aria-hidden", "true");
+  sentinel.style.cssText = "position:absolute;top:24px;left:0;width:1px;height:1px;pointer-events:none";
+  document.body.prepend(sentinel);
+  new IntersectionObserver(([en]) => nav.classList.toggle("is-scrolled", !en.isIntersecting)).observe(sentinel);
+
+  // Active link: the section crossing a line 40% down the screen.
+  const links = [...menu.querySelectorAll<HTMLAnchorElement>("a[href^='#'], a[href*='/#']")];
+  const byId = new Map(links.map((a) => [a.hash.slice(1), a]));
+  const sections = [...byId.keys()].map((id) => document.getElementById(id)).filter((s): s is HTMLElement => !!s);
+  const setActive = (id: string | null) => {
+    for (const [key, a] of byId) {
+      const on = key === id;
+      a.classList.toggle("is-active", on);
+      if (on) a.setAttribute("aria-current", "location");
+      else a.removeAttribute("aria-current");
+    }
+  };
+  if (sections.length) {
+    const seen = new Set<string>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const en of entries) {
+          if (en.isIntersecting) seen.add(en.target.id);
+          else seen.delete(en.target.id);
+        }
+        setActive(sections.find((s) => seen.has(s.id))?.id ?? null);
+      },
+      { rootMargin: "-40% 0px -60% 0px" },
+    );
+    for (const s of sections) io.observe(s);
   }
 
   // Mobile menu
@@ -174,6 +197,4 @@ const iconFor = (it: Props["items"][number]): IconName => it.icon ?? ICON_BY_HRE
       toggle.focus();
     }
   });
-
-  // The active-page underline is set by PanelRouter (it knows which page is showing).
 </script>

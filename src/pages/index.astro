@@ -12,12 +12,12 @@ import SectionHeading from "../components/SectionHeading.astro";
 import GearColumns from "../components/GearColumns.astro";
 import VideoCard from "../components/VideoCard.astro";
 import Footer from "../components/Footer.astro";
-import PanelRouter from "../components/PanelRouter.astro";
 import Icon from "../components/Icon.astro";
 import {
   profile,
   wordmark,
   tagline,
+  introLine,
   settingsLede,
   tabs,
   crosshairLook,
@@ -28,6 +28,7 @@ import {
   videos,
   linkColumns,
   youtubeUrl,
+  siteBase,
 } from "../lib/content";
 
 const showSettings = tabs.length > 0;
@@ -38,20 +39,23 @@ const navItems = [
   showSettings && { href: "#settings", label: "Settings" },
   showGear && { href: "#gear", label: "Gear" },
   showVideos && { href: "#videos", label: "Videos" },
-].filter(Boolean) as { href: string; label: string }[];
+  { href: `${siteBase}sens`, label: "Sens tester", icon: "target", desktopOnly: true },
+].filter(Boolean) as { href: string; label: string; icon?: "target"; desktopOnly?: boolean }[];
 
 ---
 
-<Base panels>
+<Base>
   <Nav handle={profile.handle} wordmark={wordmark} items={navItems} />
 
-  <!--
-    Each [data-panel] is one full-screen "page". With JS, PanelRouter shows
-    one at a time and animates between them; without JS they simply stack
-    and the page scrolls normally.
-  -->
   <main id="main">
-    <Intro tagline={tagline} wordmark={wordmark} next={navItems[0]?.href} />
+    <Intro
+      tagline={tagline}
+      wordmark={wordmark}
+      line={introLine}
+      crosshairCode={crosshairCode}
+      sensHref={`${siteBase}sens`}
+      next={navItems.find((i) => i.href.startsWith("#"))?.href}
+    />
 
     {showSettings && (
       <SettingsTabs
@@ -65,7 +69,7 @@ const navItems = [
     )}
 
     {showGear && (
-      <section class="section" id="gear" data-panel data-label="Gear" aria-labelledby="gear-title">
+      <section class="section" id="gear" aria-labelledby="gear-title">
         <div class="container">
           <SectionHeading id="gear-title" title="Gear" />
           <GearColumns peripherals={gear} pc={rig.map((p) => ({ category: p.part, name: p.name }))} />
@@ -74,10 +78,10 @@ const navItems = [
     )}
 
     {showVideos && (
-      <section class="section section--tint" id="videos" data-panel data-label="Videos" aria-labelledby="videos-title">
+      <section class="section section--tint" id="videos" aria-labelledby="videos-title">
         <div class="container">
           <SectionHeading id="videos-title" title="Videos" />
-          <div class="video-grid">
+          <div class:list={["video-grid", { "video-grid--single": videos.length === 1 }]}>
             {videos.map((v) => <VideoCard id={v.id} title={v.title} description={v.description} />)}
           </div>
           {youtubeUrl && (
@@ -93,10 +97,7 @@ const navItems = [
     )}
   </main>
 
-  <!-- always on screen in page mode (a fixed bar); the end of the page without JS -->
   <Footer handle={profile.handle} wordmark={wordmark} columns={linkColumns} />
-
-  <PanelRouter />
 </Base>
 
 <style>
@@ -111,5 +112,7 @@ const navItems = [
   @media (min-width: 1024px) {
     .video-grid { grid-template-columns: repeat(3, 1fr); gap: 24px; }
   }
-  .more { margin-top: 28px; display: flex; justify-content: center; }
+  /* one video: shown large instead of alone in a column of three */
+  .video-grid--single.video-grid { grid-template-columns: 1fr; max-width: 860px; }
+  .more { margin-top: 24px; display: flex; }
 </style>

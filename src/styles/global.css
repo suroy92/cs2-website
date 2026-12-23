@@ -73,19 +73,11 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .section--tint { background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--bg-indigo) 55%, transparent) 18%, color-mix(in srgb, var(--bg-indigo) 55%, transparent) 82%, transparent); }
 
 /* ---------- Type helpers ---------- */
-/* small techno labels (Exo 2) — categories, tags, badges, the role line */
+/* small value labels — categories, tags, readouts (lined-up figures) */
 .techno {
   font-family: var(--font-value);
   font-weight: 600;
-  letter-spacing: 0.04em;
-}
-.eyebrow {
-  font-family: var(--font-value);
-  font-weight: 600;
-  font-size: 0.8125rem;
-  color: var(--lilac);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
 }
 .display {
   font-family: var(--font-display);
@@ -109,9 +101,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 }
 .card--interactive:hover,
 .card--interactive:focus-within {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
   border-color: var(--border-strong);
-  box-shadow: var(--glow-violet), 0 0 60px -20px rgba(232, 38, 59, 0.35);
 }
 @media (prefers-reduced-motion: reduce) {
   .card--interactive:hover, .card--interactive:focus-within { transform: none; }
@@ -130,48 +121,13 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   transition: transform var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 .btn svg { width: 18px; height: 18px; flex: none; }
-.btn--primary { background: var(--moon-red-fill); color: #fff; box-shadow: 0 8px 30px -10px rgba(232, 38, 59, 0.7); }
-.btn--primary:hover { background: #e02238; transform: translateY(-1px); box-shadow: 0 10px 36px -8px rgba(232, 38, 59, 0.8); }
+.btn--primary { background: var(--moon-red-fill); color: #fff; }
+.btn--primary:hover { background: #e02238; transform: translateY(-1px); }
 .btn--outline { border-color: color-mix(in srgb, var(--cream) 45%, transparent); color: var(--cream); background: color-mix(in srgb, var(--bg-deep) 35%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .btn--outline:hover { border-color: var(--cream); background: color-mix(in srgb, var(--bg-deep) 55%, transparent); transform: translateY(-1px); }
 .btn--ghost { border-color: var(--border-strong); color: var(--text); background: transparent; }
 .btn--ghost:hover { border-color: var(--lilac); background: color-mix(in srgb, var(--violet) 12%, transparent); }
 .btn--sm { min-height: 36px; padding: 8px 12px; font-size: 0.875rem; }
-
-/* ---------- Reveal: icon only on desktop, the whole thing grows out to the LEFT on hover ----------
-   Markup: [icon][.reveal__label > span]. The right edge stays put and the label opens
-   between the icon and it. Nav items grow in place (the menu is right-aligned); buttons
-   in the page sit in a .reveal-slot that already reserves their full width (an invisible
-   expanded copy), so nothing around them moves. Touch screens / phones keep full labels. */
-.reveal__label { display: inline-grid; }
-.reveal__label > span { min-width: 0; overflow: hidden; white-space: nowrap; }
-.reveal-slot { display: inline-flex; }
-.reveal-slot > .reveal { flex: 1 1 auto; }
-.reveal--ghost { display: none; }
-@media (hover: hover) and (pointer: fine) and (min-width: 640px) {
-  .reveal { gap: 0; }
-  .btn.reveal { padding-inline: 13px; }
-  .btn--sm.reveal { padding-inline: 10px; }
-  .reveal__label {
-    grid-template-columns: 0fr;
-    margin-left: 0;
-    transition: grid-template-columns 220ms var(--ease), margin-left 220ms var(--ease);
-  }
-  .reveal:hover .reveal__label,
-  .reveal:focus-visible .reveal__label,
-  .reveal.is-active .reveal__label,
-  .reveal--ghost .reveal__label { grid-template-columns: 1fr; margin-left: 8px; }
-
-  .reveal-slot { display: inline-grid; justify-items: end; align-items: center; }
-  .reveal-slot > * { grid-area: 1 / 1; }
-  .reveal-slot > .reveal { flex: none; }
-  .reveal--ghost { display: inline-flex; visibility: hidden; pointer-events: none; }
-}
-/* A short, small movement: kept even with OS animations off (the global rule above
-   would otherwise make it snap). */
-@media (prefers-reduced-motion: reduce) {
-  .reveal__label { transition-duration: 200ms !important; }
-}
 
 /* ---------- Chip ---------- */
 .chip {
@@ -180,16 +136,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   border-radius: 999px;
   font-family: var(--font-value); font-weight: 600; font-size: 0.8125rem; line-height: 1.4; letter-spacing: 0.04em;
   border: 1px solid currentColor;
-}
-
-/* ---------- Moon glow helper ---------- */
-.moon-glow { position: relative; isolation: isolate; }
-.moon-glow::before {
-  content: "";
-  position: absolute; z-index: -1;
-  inset: -30% -10%;
-  background: radial-gradient(closest-side, rgba(232, 38, 59, 0.16), transparent 70%);
-  pointer-events: none;
 }
 
 /* ---------- Toast ---------- */
@@ -204,7 +150,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   border: 1px solid rgba(232, 38, 59, 0.5);
   color: var(--cream);
   font-size: 0.875rem; font-weight: 500;
-  box-shadow: var(--glow-red);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
   opacity: 0; pointer-events: none;
   transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
@@ -212,6 +158,5 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 /* Text that sits directly on the background art (not inside a card)
    gets a soft shadow so it holds contrast over bright spots. */
-.eyebrow,
 .muted,
 .display { text-shadow: 0 1px 12px color-mix(in srgb, var(--bg-deep) 85%, transparent); }

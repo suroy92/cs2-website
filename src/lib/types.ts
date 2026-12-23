@@ -22,6 +22,8 @@ export interface Profile {
   displayName: string;
   /** the line under the wordmark on the first screen */
   tagline: string;
+  /** the plain line on the first screen that says what the site offers */
+  intro?: string;
   /** the line under the Settings heading */
   settingsLede?: string;
   /** an imported image (src/assets/…), or an image URL (used in search engines' profile data) */

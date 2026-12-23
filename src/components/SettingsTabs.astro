@@ -4,7 +4,7 @@
  * Keyboard: ←/→ move between tabs, Home/End jump, Tab moves into the panel.
  * Tabs/rows arrive pre-filtered from lib/content.ts (unknown values never render).
  */
-import RevealButton from "./RevealButton.astro";
+import Button from "./Button.astro";
 import CrosshairPreview from "./CrosshairPreview.astro";
 import SectionHeading from "./SectionHeading.astro";
 import KeyValueList from "./KeyValueList.astro";
@@ -41,11 +41,11 @@ const launchGroups = (s: string): string[] => {
 };
 ---
 
-<section class="section section--tint" id="settings" data-panel data-label="Settings" aria-labelledby="settings-title">
+<section class="section section--tint" id="settings" aria-labelledby="settings-title">
   <div class="container">
     <SectionHeading id="settings-title" title="Settings" lede={lede ?? undefined} />
 
-    <div class="st card moon-glow" data-tabs>
+    <div class="st card" data-tabs>
       <div class="st__tablist-wrap">
         <div class="st__tablist" role="tablist" aria-label="Settings categories">
           {tabs.map((t, i) => (
@@ -79,7 +79,7 @@ const launchGroups = (s: string): string[] => {
                 <div class="st__xh-preview">
                   <CrosshairPreview look={crosshair}>
                     {crosshairCode && (
-                      <RevealButton slot="action" class="st__xh-copy" variant="primary" size="sm" icon="copy" label="Copy crosshair code" data-copy={crosshairCode} data-copy-msg="Crosshair code copied" />
+                      <Button slot="action" class="st__xh-copy" variant="primary" size="sm" icon="copy" label="Copy crosshair code" data-copy={crosshairCode} data-copy-msg="Crosshair code copied" />
                     )}
                   </CrosshairPreview>
                 </div>
@@ -89,7 +89,7 @@ const launchGroups = (s: string): string[] => {
           ) : t.id === "launch" && t.code ? (
             <div class="codeblock">
               <pre><code>{launchGroups(t.code).map((g, i) => (<>{i > 0 && " "}<span class="codeblock__tok">{g}</span></>))}</code></pre>
-              <RevealButton class="codeblock__copy" size="sm" icon="copy" label="Copy" data-copy={t.code} data-copy-msg="Launch options copied" />
+              <Button class="codeblock__copy" size="sm" icon="copy" label="Copy" data-copy={t.code} data-copy-msg="Launch options copied" />
             </div>
           ) : (
             <>
@@ -97,7 +97,7 @@ const launchGroups = (s: string): string[] => {
               {t.id === "mouse" && (
                 <div class="st__cta">
                   <p>Find your ideal sensitivity: test any CS2 sens 1-to-1 in your browser.</p>
-                  <RevealButton class="st__cta-btn" variant="primary" size="sm" icon="mouse" label="Open sensitivity tester" href={sensHref} />
+                  <Button class="st__cta-btn" variant="primary" size="sm" icon="mouse" label="Open sensitivity tester" href={sensHref} />
                   <span class="st__cta-mobile">Available on desktop</span>
                 </div>
               )}
@@ -107,7 +107,7 @@ const launchGroups = (s: string): string[] => {
       ))}
 
       <div class="st__foot">
-        <RevealButton size="sm" icon="download" label="Download autoexec.cfg" data-autoexec={autoexec} data-filename="autoexec.cfg" />
+        <Button size="sm" icon="download" label="Download autoexec.cfg" data-autoexec={autoexec} data-filename="autoexec.cfg" />
       </div>
     </div>
   </div>
@@ -132,7 +132,6 @@ const launchGroups = (s: string): string[] => {
     .st__foot { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
     .st__panel { grid-row: 3; }
   }
-  .st::before { inset: -20% -10%; }
 
   /* Tab list — scrolls horizontally on narrow screens instead of wrapping */
   .st__tablist-wrap {
@@ -170,17 +169,6 @@ const launchGroups = (s: string): string[] => {
     background: rgba(232, 38, 59, 0.12);
     box-shadow: inset 0 0 0 1px rgba(232, 38, 59, 0.45);
   }
-  .st__tab[aria-selected="true"]::after {
-    content: "";
-    position: absolute;
-    left: 16px;
-    right: 16px;
-    bottom: 6px;
-    height: 2px;
-    background: var(--moon-red);
-    transform: skewX(-20deg);
-  }
-
   .st__panel {
     padding: clamp(16px, 3vw, 28px);
     border-radius: 10px;
@@ -306,31 +294,6 @@ const launchGroups = (s: string): string[] => {
           select(tabs[next]);
         }
       });
-    });
-  });
-
-  /* ---------- Copy to clipboard ---------- */
-  async function copy(text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      // Fallback for non-secure contexts
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.setAttribute("readonly", "");
-      ta.style.cssText = "position:fixed;opacity:0";
-      document.body.appendChild(ta);
-      ta.select();
-      const ok = document.execCommand("copy");
-      ta.remove();
-      return ok;
-    }
-  }
-  document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const ok = await copy(btn.dataset.copy!);
-      (window as any).toast?.(ok ? btn.dataset.copyMsg || "Copied" : "Couldn't copy — select it manually");
     });
   });
 

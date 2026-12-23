@@ -1,17 +1,10 @@
 ---
 /**
  * Footer: wordmark + copyright and a labelled logo link for every account in
- * profile.links (Steam, CSStats, socials…). Alt accounts get a small "ALT" tag.
+ * profile.links (Steam, CSStats, socials…). Alt accounts are marked "alt".
  *
- * In page mode (html.js-panels) it's a bar fixed to the bottom of the screen,
- * always visible; its height is published as --footer-h so pages leave room
- * for it. Phones keep it to one row: the links scroll sideways.
- * Without JS it's an ordinary footer at the end of the page.
- *
- * Also renders the "back to top" button, shown on the last page only
- * (html.is-at-end, set by PanelRouter).
+ * The end of the page; on phones the links wrap into rows.
  */
-import Icon from "./Icon.astro";
 import BrandIcon from "./BrandIcon.astro";
 import type { LinkKey } from "../lib/types";
 import type { Link } from "../lib/content";
@@ -73,24 +66,14 @@ const HOVER: Partial<Record<LinkKey, string>> = {
   </div>
 </footer>
 
-<a class="totop" href="#top" data-totop>
-  <Icon name="arrowUp" size={20} />
-  <span class="sr-only">Back to top</span>
-</a>
 
 <style>
   .ft {
     border-top: 1px solid var(--border);
-    padding-block: 14px;
+    padding-block: 20px;
     background: color-mix(in srgb, var(--bg-deep) 78%, transparent);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-  }
-  :global(html.js-panels) .ft {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 50;
-    padding-block: 10px;
   }
   /* Full width: copyright at the screen's left edge, links at its right edge. */
   .ft__inner {
@@ -149,73 +132,17 @@ const HOVER: Partial<Record<LinkKey, string>> = {
   .ft__link:hover :global(svg),
   .ft__link:focus-visible :global(svg) { color: var(--hover, var(--cream)); }
   .ft__alt {
-    margin-left: auto; /* right edge of the pill, so stacked labels line up */
-    padding: 2px 4px;
-    border-radius: 4px;
-    border: 1px solid var(--border-strong);
-    font-family: var(--font-value);
-    font-weight: 600;
-    font-size: 0.5625rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font-weight: 400;
     color: var(--text-muted);
   }
 
-  /* Phones / small tablets: copyright on its own small line, links in one sideways-scrolling row */
+  /* Phones / small tablets: links wrap into rows, copyright underneath */
   @media (max-width: 767px) {
-    .ft__inner { flex-direction: column-reverse; flex-wrap: nowrap; align-items: stretch; gap: 8px; }
-    .ft__inner > * { min-width: 0; }
+    .ft__inner { flex-direction: column-reverse; align-items: stretch; gap: 14px; }
     .ft__brand { justify-content: center; }
     .ft__handle { display: none; } /* the copyright line already names the site */
     .ft__copy { font-size: 0.6875rem; }
-    /* phones: one sideways-scrolling row (stacking would make the bar too tall) */
     .ft__col, .ft__stack { display: contents; }
-    .ft__links {
-      gap: 6px;
-      flex-wrap: nowrap;
-      justify-content: flex-start;
-      overflow-x: auto;
-      scrollbar-width: none;
-      margin-inline: calc(-1 * var(--gutter));
-      padding-inline: var(--gutter);
-      -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent);
-      mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - var(--gutter)), transparent);
-    }
-    .ft__links::-webkit-scrollbar { display: none; }
+    .ft__links { justify-content: center; gap: 4px 6px; }
   }
-
-  /* ---------- Back to top: last page only ---------- */
-  .totop {
-    position: fixed;
-    right: clamp(12px, 2vw, 28px);
-    bottom: calc(var(--footer-h, 64px) + 16px);
-    z-index: 55;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    border: 1px solid var(--border-strong);
-    background: color-mix(in srgb, var(--bg-deep) 70%, transparent);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    color: var(--cream);
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(8px);
-    transition: opacity 300ms var(--ease), transform 300ms var(--ease), visibility 300ms, border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
-  }
-  :global(html.is-at-end) .totop { opacity: 1; visibility: visible; transform: none; }
-  .totop:hover { border-color: var(--moon-red); background: color-mix(in srgb, var(--moon-red) 18%, var(--bg-deep)); }
-  :global(html:not(.js-panels)) .totop { display: none; }
 </style>
-
-<script>
-  // Publish the fixed footer's height, so pages (and the back-to-top button) leave room for it.
-  const ft = document.querySelector<HTMLElement>("[data-footer]");
-  if (ft && document.documentElement.classList.contains("js-panels")) {
-    const set = () => document.documentElement.style.setProperty("--footer-h", `${Math.ceil(ft.getBoundingClientRect().height)}px`);
-    new ResizeObserver(set).observe(ft);
-    set();
-  }
-</script>

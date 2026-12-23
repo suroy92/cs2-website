@@ -52,6 +52,7 @@ const bool = (v: unknown) => (knownBool(v) ? v : undefined);
 export const siteBase = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 
 export const tagline: string | null = strText(profile.tagline) ?? null;
+export const introLine: string | null = strText(profile.intro) ?? null;
 export const settingsLede: string | null = strText(profile.settingsLede) ?? null;
 
 /** The handle split for the wordmark: "metron1x" → "metron" + red "1x" (from profile.handleAccent). */
@@ -207,8 +208,8 @@ export const launchOptions: string | null = knownStr(profile.launchOptions) ? pr
 /** Tabs in display order. Empty tabs are dropped. */
 export const tabs: Tab[] = (
   [
-    { id: "mouse", label: "Mouse", rows: mouseRows },
     { id: "crosshair", label: "Crosshair", rows: crosshairRows },
+    { id: "mouse", label: "Mouse", rows: mouseRows },
     { id: "viewmodel", label: "Viewmodel", rows: viewmodelRows },
     { id: "video", label: "Video", rows: videoRows },
     { id: "launch", label: "Launch Options", rows: [], code: launchOptions ?? undefined },

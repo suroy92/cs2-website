@@ -22,11 +22,13 @@ export const profile: Profile = {
   handleAccent: "1x", // the end of the handle drawn in red in the wordmark
   displayName: "♕ metron1x™",
   // shown under the wordmark on the first screen (and the start of the page description)
-  tagline: "Programmer by day, Clip farmer by night",
+  tagline: "Programmer by day, clip farmer by night",
+  // the plain line on the first screen: what a visitor can do here
+  intro: "My CS2 crosshair, sensitivity and config. Copy them, or test your own sens 1:1 in the browser.",
   settingsLede: "Exactly what I run. Copy what you like.", // under the Settings heading
   avatar: avatarImg, // src/assets/avatar.png (resized + converted to AVIF/WebP at build time)
 
-  // A list = several accounts. The first is the main one; the rest get an "Alt account" tag.
+  // A list = several accounts. The first is the main one; the rest are marked "alt".
   links: {
     steam: [
       "https://steamcommunity.com/id/metronix9/", // main
@@ -93,19 +95,19 @@ export const profile: Profile = {
   binds: [{ action: "Jump throw", key: "TODO" }],
 
   gear: [
-    { category: "Mouse", name: "ATK Blazing Sky F1 V3 Series Esports Wireless Mouse", url: "https://www.genesispc.in/products/atk-blazing-sky-f1-v3-series-esports-wireless-mouse?variant=67887531229237" },
-    { category: "Keyboard", name: "ATK RS6 Air Esports Hall Effect Keyboard", note: "Hall Effect", url: "https://www.genesispc.in/products/atk-rs6-air?variant=44857460097077" },
+    { category: "Mouse", name: "ATK Blazing Sky F1 V3", note: "Wireless", url: "https://www.genesispc.in/products/atk-blazing-sky-f1-v3-series-esports-wireless-mouse?variant=67887531229237" },
+    { category: "Keyboard", name: "ATK RS6 Air", note: "Hall effect", url: "https://www.genesispc.in/products/atk-rs6-air?variant=44857460097077" },
     {
       category: "Mousepad",
-      name: "Xraypad Unique Heavy Bee Esports Mousepad - SOFT",
-      note: "Control-Type",
+      name: "Xraypad Unique Heavy Bee",
+      note: "Soft · control",
       url: "https://www.genesispc.in/products/xraypad-unique-heavy-bee?variant=44891380219957",
     },
     { category: "Headset", name: "HyperX Cloud Earbuds III", url: "https://amzn.in/d/0ic75lkk" },
     {
       category: "Monitor",
-      name: "Kreo Obsidian 27in 200Hz 2K 1440p QHD Gaming IPS Monitor",
-      note: "200Hz",
+      name: "Kreo Obsidian 27",
+      note: "1440p · 200 Hz · IPS",
       url: "https://kreo-tech.com/collections/monitors/products/obsidian-27-inch-gaming-monitor",
     },
   ],
@@ -113,11 +115,11 @@ export const profile: Profile = {
   pc: [
     { part: "CPU", name: "AMD Ryzen 7 5800X3D" },
     { part: "GPU", name: "NVIDIA RTX 3060 Ti" },
-    { part: "RAM", name: "32GB" },
-    { part: "Motherboard", name: "MSI MAG B550 TOMAHAWK MAX WIFI" }, // e.g. "MSI B550 Tomahawk" (hidden until filled in)
+    { part: "RAM", name: "32 GB" },
+    { part: "Motherboard", name: "MSI MAG B550 Tomahawk Max WiFi" }, // e.g. "MSI B550 Tomahawk" (hidden until filled in)
   ],
 
   // Paste the 11-character ID from a YouTube URL:
   // https://www.youtube.com/watch?v=dQw4w9WgXcQ  →  id: "dQw4w9WgXcQ"
-  videos: [{ id: "l1YJ57VC6X8", title: "Mirage or Inferno? Pick your cleanest shot #CounterStrike2 #Mirage #Inferno", description: "" }],
+  videos: [{ id: "l1YJ57VC6X8", title: "Mirage or Inferno? Pick your cleanest shot", description: "" }],
 };

@@ -1,0 +1,38 @@
+---
+/**
+ * Button, or a link styled as one: an icon and a label that is always shown.
+ * Any other attribute (data-*, aria-*, class…) goes on the element itself.
+ */
+import Icon, { type IconName } from "./Icon.astro";
+
+interface Props {
+  icon: IconName;
+  label: string;
+  variant?: "primary" | "outline" | "ghost";
+  size?: "sm";
+  /** a link instead of a button */
+  href?: string;
+  /** opens in a new tab */
+  external?: boolean;
+  class?: string;
+  [attr: string]: unknown;
+}
+const { icon, label, variant = "ghost", size, href, external = false, class: cls, slot: _slot, ...rest } = Astro.props;
+const btn = ["btn", `btn--${variant}`, size && `btn--${size}`, cls];
+const iconSize = size === "sm" ? 16 : 18;
+---
+
+{
+  href ? (
+    <a class:list={btn} href={href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined} {...rest}>
+      <Icon name={icon} size={iconSize} />
+      {label}
+      {external && <span class="sr-only">(opens in a new tab)</span>}
+    </a>
+  ) : (
+    <button class:list={btn} type="button" {...rest}>
+      <Icon name={icon} size={iconSize} />
+      {label}
+    </button>
+  )
+}
