@@ -8,12 +8,15 @@
  *    with a matching gradient — so nothing is cropped on any phone shape.
  *  - Samples the sky colors at both cut lines → src/assets/generated/bg-meta.json
  *  - public/apple-touch-icon.png from favicon.svg
+ *  - A 4x close-up of the center of every screenshot in src/assets/crosshair-bg/
+ *    → src/assets/generated/crosshair-zoom/ (the crosshair preview's zoom panel).
+ *    Lanczos + sharpening: much cleaner than letting the browser enlarge them.
  *
  * Tweak CUT_TOP / CUT_BOTTOM if a new phone image puts features elsewhere:
  * both cuts must land in plain sky.
  */
 import sharp from "sharp";
-import { mkdirSync, writeFileSync, statSync, existsSync } from "node:fs";
+import { mkdirSync, writeFileSync, statSync, existsSync, readdirSync } from "node:fs";
 
 const PHONE = "src/assets/phone_version.png";
 const OUT = "src/assets/generated";
@@ -57,4 +60,28 @@ if (!fresh) {
     .toFile("public/apple-touch-icon.png");
 
   console.log("✓ phone slices, bg-meta.json, apple-touch-icon.png generated");
+}
+
+/* ---------- crosshair close-ups ---------- */
+const MAPS = "src/assets/crosshair-bg";
+const ZOOM_OUT = `${OUT}/crosshair-zoom`;
+const ZOOM = 4; // keep in sync with ZOOM in src/components/CrosshairPreview.astro
+const CROP = { width: 240, height: 200 }; // screenshot pixels around the center
+
+mkdirSync(ZOOM_OUT, { recursive: true });
+for (const file of readdirSync(MAPS).filter((f) => /\.(jpe?g|png|webp|avif)$/i.test(f))) {
+  const src = `${MAPS}/${file}`;
+  const out = `${ZOOM_OUT}/${file.replace(/\.\w+$/, "").toLowerCase()}.webp`;
+  if (existsSync(out) && statSync(out).mtimeMs > statSync(src).mtimeMs && statSync(out).mtimeMs > statSync(new URL(import.meta.url)).mtimeMs) continue;
+  const { width: w, height: h } = await sharp(src).metadata();
+  const crop = await sharp(src)
+    .extract({ left: Math.round((w - CROP.width) / 2), top: Math.round((h - CROP.height) / 2), ...CROP })
+    .png()
+    .toBuffer();
+  await sharp(crop)
+    .resize(CROP.width * ZOOM, CROP.height * ZOOM, { kernel: "lanczos3" })
+    .sharpen({ sigma: 1.8, m1: 0.6, m2: 2.2 })
+    .webp({ quality: 86 })
+    .toFile(out);
+  console.log(`✓ ${out}`);
 }

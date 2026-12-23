@@ -15,13 +15,15 @@ interface Props {
   tabs: Tab[];
   /** the line under the heading; none when null */
   lede: string | null;
+  /** the headline numbers shown large above the tabs */
+  stats: { label: string; value: string }[];
   /** null: a crosshair value the preview needs is unknown, so no preview */
   crosshair: CrosshairLook | null;
   crosshairCode: string | null;
-  /** autoexec.cfg contents, base64-encoded (exact bytes) */
+  /** autoexec.cfg contents (lib/content.ts), base64-encoded */
   autoexec: string;
 }
-const { tabs, lede, crosshair, crosshairCode, autoexec } = Astro.props;
+const { tabs, lede, stats, crosshair, crosshairCode, autoexec } = Astro.props;
 const sensHref = `${siteBase}sens`;
 
 /** Launch options → wrap-safe groups: each option stays with its value,
@@ -44,6 +46,17 @@ const launchGroups = (s: string): string[] => {
 <section class="section section--tint" id="settings" aria-labelledby="settings-title">
   <div class="container">
     <SectionHeading id="settings-title" title="Settings" lede={lede ?? undefined} />
+
+    {stats.length > 0 && (
+      <dl class="ks">
+        {stats.map((s) => (
+          <div class="ks__item">
+            <dt>{s.label}</dt>
+            <dd class="display">{s.value}</dd>
+          </div>
+        ))}
+      </dl>
+    )}
 
     <div class="st card" data-tabs>
       <div class="st__tablist-wrap">
@@ -84,7 +97,14 @@ const launchGroups = (s: string): string[] => {
                   </CrosshairPreview>
                 </div>
               )}
-              <KeyValueList rows={t.rows} />
+              <div class="st__groups st__groups--xh">
+                {t.groups.map((g) => (
+                  <section class="st__group">
+                    {g.title && <h3 class="st__group-title">{g.title}</h3>}
+                    <KeyValueList rows={g.rows} />
+                  </section>
+                ))}
+              </div>
             </div>
           ) : t.id === "launch" && t.code ? (
             <div class="codeblock">
@@ -93,7 +113,14 @@ const launchGroups = (s: string): string[] => {
             </div>
           ) : (
             <>
-              <KeyValueList rows={t.rows} />
+              <div class="st__groups">
+                {t.groups.map((g) => (
+                  <section class="st__group">
+                    {g.title && <h3 class="st__group-title">{g.title}</h3>}
+                    <KeyValueList rows={g.rows} />
+                  </section>
+                ))}
+              </div>
               {t.id === "mouse" && (
                 <div class="st__cta">
                   <p>Find your ideal sensitivity: test any CS2 sens 1-to-1 in your browser.</p>
@@ -115,6 +142,23 @@ const launchGroups = (s: string): string[] => {
 </section>
 
 <style>
+  /* Headline numbers: straight on the sky, no box */
+  .ks {
+    margin: 0 0 clamp(24px, 3.5vw, 40px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 20px 40px;
+  }
+  .ks__item { display: flex; flex-direction: column-reverse; gap: 8px; }
+  .ks dt { font-size: 0.9375rem; color: var(--text-muted); }
+  .ks dd { margin: 0; font-size: clamp(2.75rem, 6.4vw, 5.25rem); line-height: 0.85; white-space: nowrap; }
+  @media (max-width: 639px) {
+    .ks { display: grid; grid-template-columns: auto auto auto; }
+    /* the resolution is the long one: its own row */
+    .ks__item:nth-child(4) { grid-column: 1 / -1; }
+  }
+
   /* Tab bar on the left, Download autoexec.cfg on the right of the same row;
      the active panel spans the full width underneath. */
   .st {
@@ -137,13 +181,8 @@ const launchGroups = (s: string): string[] => {
   .st__tablist-wrap {
     overflow-x: auto;
     scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
-    mask-image: linear-gradient(90deg, #000 88%, transparent);
   }
   .st__tablist-wrap::-webkit-scrollbar { display: none; }
-  @media (min-width: 1024px) {
-    .st__tablist-wrap { -webkit-mask-image: none; mask-image: none; }
-  }
   .st__tablist {
     display: flex;
     gap: 4px;
@@ -163,6 +202,14 @@ const launchGroups = (s: string): string[] => {
     white-space: nowrap;
     transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease);
   }
+  /* phones: four tabs fit side by side; more than that scroll */
+  @media (max-width: 479px) {
+    .st__tablist { width: auto; min-width: max-content; gap: 2px; padding: 4px 0; }
+    .st__tab { flex: 1 0 auto; padding: 10px 9px; font-size: 0.875rem; }
+  }
+  @media (max-width: 359px) {
+    .st__tab { padding-inline: 6px; }
+  }
   .st__tab:hover { color: var(--text); background: color-mix(in srgb, var(--lilac) 8%, transparent); }
   .st__tab[aria-selected="true"] {
     color: var(--cream);
@@ -178,17 +225,22 @@ const launchGroups = (s: string): string[] => {
   /* Crosshair tab layout */
   .st__xh {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
     align-items: start;
   }
   /* preview spans the card; the settings sit underneath in columns */
-  .st__xh :global(.kv) { grid-template-columns: 1fr; }
-  @media (min-width: 640px) {
-    .st__xh :global(.kv) { grid-template-columns: 1fr 1fr; gap: 0 32px; }
-  }
+  .st__xh :global(.kv) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(20px, 3vw, 32px); }
   @media (min-width: 1024px) {
-    .st__xh :global(.kv) { grid-template-columns: repeat(3, 1fr); }
+    /* Shape takes two of three columns; Color and Behavior stack in the third */
+    .st__groups--xh { grid-template-columns: 2fr 1fr; column-gap: 32px; }
+    .st__groups--xh .st__group:first-child { grid-row: span 2; }
+    .st__groups--xh .st__group:not(:first-child) :global(.kv) { grid-template-columns: 1fr; }
   }
+
+  /* Rows under small headings */
+  .st__groups { display: grid; gap: 28px; align-items: start; }
+  .st__group-title { margin-bottom: 4px; font-size: 1.0625rem; font-weight: 600; color: var(--text); }
   .st__xh-preview { display: grid; gap: 14px; }
   .st__xh-copy { width: 100%; }
   @media (min-width: 640px) {
@@ -239,8 +291,8 @@ const launchGroups = (s: string): string[] => {
     margin-top: 16px;
     padding: 12px 14px;
     border-radius: 10px;
-    border: 1px solid rgba(232, 38, 59, 0.35);
-    background: rgba(232, 38, 59, 0.06);
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--lilac) 7%, transparent);
   }
   .st__cta p { font-size: 0.9375rem; color: var(--cream); }
   .st__cta-mobile {

@@ -1,0 +1,122 @@
+---
+/**
+ * Gear, straight on the page (no panels). The first two peripherals lead with
+ * their names set large; the rest are plain rows beside them, and the PC is
+ * one compact strip of parts underneath.
+ * Peripherals with a `url` link to their store page (new tab) and show an arrow.
+ */
+import Icon, { type IconName } from "./Icon.astro";
+
+interface Item {
+  category: string;
+  name: string;
+  note?: string;
+  url?: string;
+}
+interface Props {
+  peripherals: Item[];
+  pc: { part: string; name: string }[];
+}
+const { peripherals, pc } = Astro.props;
+
+const ICON_BY_CATEGORY: Record<string, IconName> = {
+  mouse: "mouse",
+  keyboard: "keyboard",
+  mousepad: "mousepad",
+  headset: "headset",
+  headphones: "headset",
+  earbuds: "headset",
+  monitor: "monitor",
+  controller: "gamepad",
+};
+const iconFor = (cat: string): IconName => ICON_BY_CATEGORY[cat.toLowerCase()] ?? "box";
+
+const lead = peripherals.slice(0, 2);
+const rest = peripherals.slice(2);
+const linkTo = (url?: string) => (url ? { href: url, target: "_blank", rel: "noopener noreferrer" } : {});
+---
+
+<div class="gear">
+  {[
+    { items: lead, big: true },
+    { items: rest, big: false },
+  ].filter((l) => l.items.length > 0).map(({ items, big }) => (
+    <ul class:list={["gear__list", { "gear__list--lead": big }]}>
+      {items.map((g) => {
+        const Tag = g.url ? "a" : "div";
+        return (
+          <li>
+            <Tag class:list={["gear__item", { "gear__item--link": g.url }]} {...linkTo(g.url)}>
+              <span class="gear__cat"><Icon name={iconFor(g.category)} size={20} />{g.category}</span>
+              <span class:list={["gear__name", { display: big }]}>{g.name}</span>
+              {g.note && <span class="gear__note">{g.note}</span>}
+              {g.url && (
+                <>
+                  <span class="gear__arrow" aria-hidden="true"><Icon name="external" size={big ? 20 : 16} /></span>
+                  <span class="sr-only">(opens the store page in a new tab)</span>
+                </>
+              )}
+            </Tag>
+          </li>
+        );
+      })}
+    </ul>
+  ))}
+</div>
+
+{pc.length > 0 && (
+  <section class="pc" aria-labelledby="gear-pc">
+    <h3 id="gear-pc" class="pc__title">PC</h3>
+    <dl class="pc__parts">
+      {pc.map((p) => (
+        <div>
+          <dt>{p.part}</dt>
+          <dd>{p.name}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+)}
+
+<style>
+  .gear { display: grid; gap: 36px clamp(40px, 6vw, 88px); }
+  @media (min-width: 900px) {
+    .gear { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; }
+  }
+
+  .gear__list { display: grid; gap: 24px; }
+  .gear__list--lead { gap: clamp(28px, 4vw, 48px); }
+
+  .gear__item {
+    position: relative;
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+    padding-right: 32px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .gear__cat { display: flex; align-items: center; gap: 8px; font-size: 0.9375rem; color: var(--text-muted); }
+  .gear__cat :global(svg) { color: var(--lilac); }
+  .gear__name { font-size: 1.125rem; font-weight: 600; color: var(--cream); text-wrap: balance; transition: color var(--dur) var(--ease); }
+  .gear__name.display { margin-block: 6px 4px; font-size: clamp(2.5rem, 5.6vw, 4.75rem); font-weight: 800; line-height: 0.92; }
+  .gear__note { font-size: 0.9375rem; color: var(--text-muted); }
+
+  .gear__arrow { position: absolute; right: 0; top: 4px; color: var(--text-muted); transition: transform var(--dur) var(--ease), color var(--dur) var(--ease); }
+  .gear__item--link:hover .gear__name { color: #fff; }
+  .gear__item--link:hover .gear__arrow,
+  .gear__item--link:focus-visible .gear__arrow { color: var(--cream); transform: translate(2px, -2px); }
+
+  /* ---------- PC: one strip ---------- */
+  .pc { margin-top: clamp(40px, 5vw, 64px); padding-top: 24px; border-top: 1px solid var(--border-strong); }
+  .pc__title { margin-bottom: 14px; font-size: 1.0625rem; font-weight: 600; color: var(--text); }
+  .pc__parts { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+  @media (min-width: 900px) {
+    .pc__parts { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  }
+  .pc dt { font-size: 0.875rem; color: var(--text-muted); }
+  .pc dd { margin: 0; font-weight: 600; color: var(--cream); }
+  @media (prefers-reduced-motion: reduce) {
+    .gear__item--link:hover .gear__arrow { transform: none; }
+  }
+</style>

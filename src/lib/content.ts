@@ -8,6 +8,7 @@ import type { LinkKey } from "./types";
 import { VIDEO_SETTINGS, videoCfg, type VideoValue } from "./video";
 import { eDPI as calcEDPI, SCALING_BY_MODE, type Scaling } from "./sens";
 import type { CrosshairLook } from "./crosshair";
+import { crosshairShareCode } from "./crosshair-code";
 import type { ViewmodelSettings } from "./viewmodel";
 
 /* ---------- visibility helpers ---------- */
@@ -90,10 +91,16 @@ export interface Row {
 
 export type TabId = "mouse" | "crosshair" | "viewmodel" | "video" | "launch" | "binds";
 
+/** Rows shown together, under an optional small heading. */
+export interface RowGroup {
+  title?: string;
+  rows: Row[];
+}
+
 export interface Tab {
   id: TabId;
   label: string;
-  rows: Row[];
+  groups: RowGroup[];
   /** the Launch Options tab's command line */
   code?: string;
 }
@@ -117,24 +124,34 @@ const mouseRows = rows([
 ]);
 
 const xh = profile.crosshair;
-export const crosshairCode: string | null = strText(xh.code) ?? null;
 const crosshairColor = strText(xh.color)?.toUpperCase();
-const crosshairRows: Row[] = [
-  ...rows([
-    ["Style", numText(xh.style)],
-    ["Length", numText(xh.length)],
-    ["Thickness", numText(xh.thickness)],
-    ["Gap", numText(xh.gap)],
-    ["Outline", bool(xh.outline)],
-    ["Dot", bool(xh.dot)],
-    ["T-style", bool(xh.tStyle)],
-  ]),
-  ...(crosshairColor ? [{ label: "Color", value: crosshairColor, kind: "color" as const }] : []),
-  ...rows([
-    ["Alpha", numText(xh.alpha)],
-    ["Follow recoil", bool(xh.followRecoil)],
-    ["Sniper width", numText(xh.sniperWidth)],
-  ]),
+const crosshairGroups: RowGroup[] = [
+  {
+    title: "Shape",
+    rows: rows([
+      ["Length", numText(xh.length)],
+      ["Thickness", numText(xh.thickness)],
+      ["Gap", numText(xh.gap)],
+      ["Sniper width", numText(xh.sniperWidth)],
+      ["Outline", bool(xh.outline)],
+      ["Dot", bool(xh.dot)],
+      ["T-style", bool(xh.tStyle)],
+    ]),
+  },
+  {
+    title: "Color",
+    rows: [
+      ...(crosshairColor ? [{ label: "Color", value: crosshairColor, kind: "color" as const }] : []),
+      ...rows([["Alpha", numText(xh.alpha)]]),
+    ],
+  },
+  {
+    title: "Behavior",
+    rows: rows([
+      ["Style", numText(xh.style)],
+      ["Follow recoil", bool(xh.followRecoil)],
+    ]),
+  },
 ];
 
 /** What the crosshair preview and the sens tester draw; null if a value they need is unknown. */
@@ -154,6 +171,13 @@ export const crosshairLook: CrosshairLook | null =
       }
     : null;
 
+/** The share code, made from the values above for your in-game resolution (cs2_video.txt); null if one is unknown. */
+const gameHeight = Number(videoCfg["setting.defaultresheight"]);
+export const crosshairCode: string | null =
+  crosshairLook && anyNum(xh.style) && knownBool(xh.followRecoil) && gameHeight > 0
+    ? crosshairShareCode({ ...crosshairLook, style: xh.style, followRecoil: xh.followRecoil, screenHeight: gameHeight })
+    : null;
+
 const vm = profile.viewmodel;
 /** null while viewmodel.todo is set (or a number is missing). */
 export const viewmodel: ViewmodelSettings | null =
@@ -171,7 +195,8 @@ const viewmodelRows = viewmodel
     ])
   : [];
 
-/* Video — in-game names & option labels, in CS2's menu order.
+/* Video — in-game names & option labels: what you see first (resolution,
+   scaling, refresh rate), then the graphics options in CS2's menu order.
    Most values come from src/data/cs2_video.txt (lib/video.ts); the few
    the game doesn't store there come from profile.video. */
 const video = profile.video;
@@ -179,23 +204,39 @@ const fromFile = (label: string) => VIDEO_SETTINGS.find((x) => x.label === label
 const maxFps = anyNum(video.maxFps) ? video.maxFps : undefined;
 const scalingMode = video.scalingMode && video.scalingMode in SCALING_BY_MODE ? video.scalingMode : undefined;
 
-const videoRows = rows(
-  [
-    // Display
-    ["Brightness", strText(video.brightness)],
-    ["Display Mode", fromFile("Display Mode")],
-    ["Aspect Ratio", fromFile("Aspect Ratio")],
-    ["Resolution", fromFile("Resolution")],
-    ["Refresh Rate", fromFile("Refresh Rate")],
-    // Advanced Video
-    ["Boost Player Contrast", bool(video.boostPlayerContrast)],
-    ...VIDEO_SETTINGS.filter((x) => x.group === "Advanced Video").map((x) => [x.label, x.read(videoCfg)] as const),
-    // Outside the Video menu
-    ["Scaling Mode (GPU driver)", scalingMode],
-    ["Max FPS (fps_max)", maxFps === undefined ? undefined : maxFps === 0 ? "Unlimited" : fmtNum(maxFps)],
-  ],
-  enabledDisabled,
-);
+const videoGroups: RowGroup[] = [
+  {
+    title: "Display",
+    rows: rows([
+      ["Resolution", fromFile("Resolution")],
+      ["Scaling Mode (GPU driver)", scalingMode],
+      ["Refresh Rate", fromFile("Refresh Rate")],
+      ["Max FPS (fps_max)", maxFps === undefined ? undefined : maxFps === 0 ? "Unlimited" : fmtNum(maxFps)],
+      ["Aspect Ratio", fromFile("Aspect Ratio")],
+      ["Display Mode", fromFile("Display Mode")],
+      ["Brightness", strText(video.brightness)],
+    ]),
+  },
+  {
+    title: "Graphics",
+    rows: rows(
+      [
+        ["Boost Player Contrast", bool(video.boostPlayerContrast)],
+        ...VIDEO_SETTINGS.filter((x) => x.group === "Advanced Video").map((x) => [x.label, x.read(videoCfg)] as const),
+      ],
+      enabledDisabled,
+    ),
+  },
+];
+
+/** The numbers people look for first, shown large above the settings tabs. Unknown ones are left out. */
+const resolution = strText(fromFile("Resolution"));
+export const keyStats: { label: string; value: string }[] = [
+  { label: "Sensitivity", value: sensitivity !== null ? fmtNum(sensitivity) : undefined },
+  { label: "DPI", value: dpi !== null ? fmtNum(dpi) : undefined },
+  { label: "eDPI", value: eDPI !== null ? fmtNum(eDPI) : undefined },
+  { label: scalingMode ? `Resolution, ${scalingMode.toLowerCase()}` : "Resolution", value: resolution?.replace("x", "×") },
+].filter((s): s is { label: string; value: string } => s.value !== undefined);
 
 /** The sens tester's scaling: from profile.video.scalingMode, else stretched. */
 export const scaling: Scaling = scalingMode ? SCALING_BY_MODE[scalingMode] : "stretched";
@@ -208,19 +249,22 @@ export const launchOptions: string | null = knownStr(profile.launchOptions) ? pr
 /** Tabs in display order. Empty tabs are dropped. */
 export const tabs: Tab[] = (
   [
-    { id: "crosshair", label: "Crosshair", rows: crosshairRows },
-    { id: "mouse", label: "Mouse", rows: mouseRows },
-    { id: "viewmodel", label: "Viewmodel", rows: viewmodelRows },
-    { id: "video", label: "Video", rows: videoRows },
-    { id: "launch", label: "Launch Options", rows: [], code: launchOptions ?? undefined },
-    { id: "binds", label: "Binds", rows: bindRows },
+    { id: "crosshair", label: "Crosshair", groups: crosshairGroups },
+    { id: "mouse", label: "Mouse", groups: [{ rows: mouseRows }] },
+    { id: "viewmodel", label: "Viewmodel", groups: [{ rows: viewmodelRows }] },
+    { id: "video", label: "Video", groups: videoGroups },
+    { id: "launch", label: "Launch", groups: [], code: launchOptions ?? undefined },
+    { id: "binds", label: "Binds", groups: [{ rows: bindRows }] },
   ] satisfies Tab[]
-).filter((t) => t.rows.length > 0 || t.code);
+)
+  .map((t: Tab) => ({ ...t, groups: t.groups.filter((g) => g.rows.length > 0) }))
+  .filter((t) => t.groups.length > 0 || t.code);
 
 /* ---------- autoexec.cfg ----------
-   The "Download autoexec.cfg" button serves src/data/autoexec.cfg exactly as
-   it is (your real file: comments, binds, everything). Refresh it with
-   `npm run sync-cfg`. If that file doesn't exist, a config is generated
+   The "Download autoexec.cfg" button serves src/data/autoexec.cfg as it is
+   (your real file: comments, binds, everything), except that the values of its
+   crosshair commands come from profile.ts, so they match the site. Refresh the
+   file with `npm run sync-cfg`. If that file doesn't exist, a config is generated
    from the known values in profile.ts instead (buildAutoexec below). */
 
 const realAutoexec = Object.values(
@@ -228,7 +272,39 @@ const realAutoexec = Object.values(
 )[0];
 
 export function getAutoexec(): string {
-  return realAutoexec?.trim() ? realAutoexec : buildAutoexec();
+  return realAutoexec?.trim() ? withCrosshair(realAutoexec) : buildAutoexec();
+}
+
+/** The crosshair as console commands; unknown values are left out. */
+function crosshairCommands(): [string, number][] {
+  const rgb = knownStr(xh.color) ? hexToRgb(xh.color) : null;
+  const all: [string, unknown][] = [
+    ["cl_crosshairstyle", xh.style],
+    ["cl_crosshair_length", xh.length],
+    ["cl_crosshair_thickness", xh.thickness],
+    ["cl_crosshair_gap", xh.gap],
+    ["cl_crosshair_drawoutline", xh.outline],
+    ["cl_crosshairdot", xh.dot],
+    ["cl_crosshair_t", xh.tStyle],
+    ["cl_crosshaircolor_r", rgb?.[0]],
+    ["cl_crosshaircolor_g", rgb?.[1]],
+    ["cl_crosshaircolor_b", rgb?.[2]],
+    ["cl_crosshaircolor_a", xh.alpha],
+    ["cl_crosshair_recoil", xh.followRecoil],
+    ["cl_crosshair_sniper_width", xh.sniperWidth],
+  ];
+  return all.flatMap(([cmd, v]) => (knownBool(v) ? [[cmd, Number(v)]] : anyNum(v) ? [[cmd, v]] : []) as [string, number][]);
+}
+
+/** Swaps only the values of the crosshair commands already in the file. Everything
+ *  else (other lines, comments, spacing, line endings) stays exactly as it is. */
+function withCrosshair(cfg: string): string {
+  for (const [cmd, val] of crosshairCommands()) {
+    const line = new RegExp(`^([ \\t]*${cmd}[ \\t]+"?)[^\\s";]+`, "gim");
+    if (line.test(cfg)) cfg = cfg.replace(line, (_, before: string) => `${before}${val}`);
+    else console.warn(`[autoexec] ${cmd} isn't in src/data/autoexec.cfg, so the download doesn't set it.`);
+  }
+  return cfg;
 }
 
 /** Base64 so the bytes survive the trip through HTML untouched
@@ -254,29 +330,8 @@ export function buildAutoexec(): string {
   add("sensitivity", sensitivity);
   add("zoom_sensitivity_ratio", zoomSensitivity);
 
-  if (crosshairLook) {
-    const x = crosshairLook;
-    lines.push("", "// crosshair");
-    if (anyNum(xh.style)) add("cl_crosshairstyle", xh.style);
-    add("cl_crosshairsize", x.length); // CS2's console name for the arm length
-    add("cl_crosshairthickness", x.thickness);
-    add("cl_crosshairgap", x.gap);
-    add("cl_crosshair_drawoutline", x.outline);
-    if (x.outline) add("cl_crosshair_outlinethickness", x.outlineThickness);
-    add("cl_crosshairdot", x.dot);
-    add("cl_crosshair_t", x.tStyle);
-    const rgb = hexToRgb(x.color);
-    if (rgb) {
-      add("cl_crosshaircolor", 5);
-      add("cl_crosshaircolor_r", rgb[0]);
-      add("cl_crosshaircolor_g", rgb[1]);
-      add("cl_crosshaircolor_b", rgb[2]);
-    }
-    add("cl_crosshairusealpha", 1);
-    add("cl_crosshairalpha", x.alpha);
-    add("cl_crosshair_recoil", bool(xh.followRecoil));
-    add("cl_crosshair_sniper_width", anyNum(xh.sniperWidth) ? xh.sniperWidth : undefined);
-  }
+  const crosshair = crosshairCommands();
+  if (crosshair.length) lines.push("", "// crosshair", ...crosshair.map(([cmd, val]) => `${cmd} ${val}`));
 
   if (viewmodel) {
     lines.push("", "// viewmodel");
@@ -316,6 +371,16 @@ const YT_ID = /^[A-Za-z0-9_-]{11}$/;
 export const videos = profile.videos
   .filter((x) => YT_ID.test(x.id))
   .map((x) => ({ ...x, title: strText(x.title) ?? "", description: strText(x.description) ?? "" }));
+
+/* ---------- nav ---------- */
+
+/** Main menu, shared by the home page and the sens tester. Sections with nothing in them are left out. */
+export const navItems: { href: string; label: string; icon?: "target"; desktopOnly?: boolean }[] = [
+  ...(tabs.length > 0 ? [{ href: "#settings", label: "Settings" }] : []),
+  ...(gear.length > 0 || rig.length > 0 ? [{ href: "#gear", label: "Gear" }] : []),
+  ...(videos.length > 0 ? [{ href: "#videos", label: "Videos" }] : []),
+  { href: `${siteBase}sens`, label: "Sens tester", icon: "target", desktopOnly: true },
+];
 
 /* ---------- links ---------- */
 

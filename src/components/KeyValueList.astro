@@ -2,7 +2,6 @@
 /**
  * A settings tab's rows as a definition list. Each row's `kind` picks how
  * its value is shown: an on/off pill, a colour swatch, a keyboard key, or text.
- * Styles (.kv…) live in SettingsTabs.astro.
  */
 import type { Row } from "../lib/content";
 
@@ -47,7 +46,7 @@ const { rows } = Astro.props;
   .kv__row {
     display: flex;
     justify-content: space-between;
-    align-items: center; /* label (Inter) and value (Share Tech Mono) have different metrics */
+    align-items: center;
     gap: 16px;
     padding: 12px 2px;
     border-bottom: 1px solid var(--border);
@@ -73,7 +72,7 @@ const { rows } = Astro.props;
     color: var(--text-muted);
     border: 1px solid var(--border-strong);
   }
-  .kv__bool.is-on { color: var(--moon-red-text); border-color: rgba(232, 38, 59, 0.55); background: rgba(232, 38, 59, 0.08); }
+  .kv__bool.is-on { color: var(--cream); border-color: var(--lilac); background: color-mix(in srgb, var(--lilac) 16%, transparent); }
   .kv__swatch { width: 14px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3); }
   .kv__key {
     font-family: var(--font-value);

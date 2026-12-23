@@ -39,7 +39,6 @@ export interface Profile {
     todo?: Array<"dpi" | "sensitivity" | "zoomSensitivity" | "pollingRate">;
   };
   crosshair: {
-    code: string;
     style: number;
     length: number;
     thickness: number;

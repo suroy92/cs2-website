@@ -8,14 +8,16 @@ interface Props {
   id: string;
   title: string;
   description?: string;
+  /** a lone video: shown large, with its text and the slot (a button) beside it */
+  feature?: boolean;
 }
-const { id, title, description } = Astro.props;
+const { id, title, description, feature = false } = Astro.props;
 const label = title || "Video";
 const maxres = `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
 const hq = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 ---
 
-<article class="vc card card--interactive">
+<article class:list={["vc", feature ? "vc--feature" : "card card--interactive"]}>
   <div class="vc__frame" data-yt={id} data-yt-title={label}>
     <img
       class="vc__thumb"
@@ -35,10 +37,11 @@ const hq = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
       </svg>
     </button>
   </div>
-  {(title || description) && (
+  {(title || description || feature) && (
     <div class="vc__body">
-      {title && <h3 class="vc__title">{title}</h3>}
+      {title && <h3 class:list={["vc__title", { display: feature }]}>{title}</h3>}
       {description && <p class="vc__desc muted">{description}</p>}
+      <slot />
     </div>
   )}
 </article>
@@ -77,6 +80,16 @@ const hq = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
   .vc__body { padding: 16px 18px 18px; }
   .vc__title { font-size: 1rem; font-weight: 600; color: var(--cream); line-height: 1.35; }
   .vc__desc { margin-top: 6px; font-size: 0.875rem; }
+
+  /* A lone video: no box, text beside it on wide screens */
+  .vc--feature { display: grid; gap: 20px clamp(28px, 4vw, 56px); }
+  .vc--feature .vc__frame { border-radius: var(--radius); }
+  .vc--feature .vc__body { display: grid; justify-items: start; align-content: end; gap: 20px; padding: 0; }
+  .vc--feature .vc__title { font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 800; line-height: 1; text-wrap: balance; }
+  .vc--feature .vc__desc { margin: 0; font-size: 1rem; }
+  @media (min-width: 900px) {
+    .vc--feature { grid-template-columns: minmax(0, 1fr) minmax(200px, 17rem); }
+  }
   @media (prefers-reduced-motion: reduce) {
     .vc:hover .vc__thumb, .vc:hover .vc__play svg { transform: none; }
   }

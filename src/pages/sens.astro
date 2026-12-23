@@ -24,7 +24,11 @@
  */
 import Base from "../layouts/Base.astro";
 import Icon from "../components/Icon.astro";
-import { profile, dpi, sensitivity, scaling, crosshairLook, viewmodel, siteBase } from "../lib/content";
+import Button from "../components/Button.astro";
+import Nav from "../components/Nav.astro";
+import { Image } from "astro:assets";
+import roomPreview from "../assets/sens-room.png";
+import { profile, dpi, sensitivity, scaling, crosshairLook, viewmodel, wordmark, navItems, siteBase } from "../lib/content";
 import { videoCfg } from "../lib/video";
 import { crosshairGeometry } from "../lib/crosshair";
 
@@ -40,6 +44,9 @@ const defaults = {
   scaling,
 };
 
+const nav = navItems.map((i) => ({ ...i, current: i.href === `${siteBase}sens` }));
+const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
+
 // Crosshair: the same literal-pixel geometry as the Settings preview, drawn in game pixels.
 const xh = crosshairLook ? { ...crosshairGeometry(crosshairLook), color: crosshairLook.color } : null;
 ---
@@ -49,6 +56,13 @@ const xh = crosshairLook ? { ...crosshairGeometry(crosshairLook), color: crossha
   description="Test and find your CS2 sensitivity in the browser, 1-to-1: same turn per mouse count, same field of view, same stretched or black-bars view."
   petals={false}
 >
+  <!-- before the panel is drawn: phones and tablets get the "open it on your PC" view, not a form they can't use -->
+  <script is:inline>
+    if (!matchMedia("(pointer: fine)").matches || !("requestPointerLock" in HTMLElement.prototype))
+      document.documentElement.classList.add("no-aim");
+  </script>
+  <Nav handle={profile.handle} wordmark={wordmark} items={nav} home={siteBase} solid />
+
   <main id="main" class="app" data-app data-defaults={JSON.stringify(defaults)} data-viewmodel={JSON.stringify(pistolPlacement)}>
     <!-- ---------- the room ---------- -->
     <div class="app__view" data-view>
@@ -90,19 +104,17 @@ const xh = crosshairLook ? { ...crosshairGeometry(crosshairLook), color: crossha
     <div class="app__menu" data-menu>
       <form class="app__panel" data-setup autocomplete="off">
         <header class="app__head">
-          <a class="app__back" href={`${siteBase}#settings`}>
-            <span aria-hidden="true">←</span> Back to {profile.handle}
-          </a>
           <h1 class="display app__title">Sensitivity tester</h1>
           <p class="app__lede">
             Your CS2 sensitivity, 1-to-1 in the browser: same turn per mouse count, same field of view, same stretch.
           </p>
         </header>
 
-        <p class="app__unsupported" data-unsupported hidden>
-          <Icon name="mouse" size={20} />
-          <span>This tool needs a desktop browser and a mouse. Open it on your PC in Chrome, Edge or Firefox 152+.</span>
-        </p>
+        <div class="app__unsupported">
+          <Image src={roomPreview} alt="The tester's 3D room: a grid-walled hall with angle posts, a pistol and the crosshair" widths={[480, 800, 1280]} sizes="(max-width: 980px) 90vw, 900px" />
+          <p>This tool needs a desktop browser and a mouse. Open it on your PC in Chrome, Edge or Firefox 152+.</p>
+          <Button variant="primary" icon="copy" label="Copy link for later" data-copy={pageUrl} data-copy-msg="Link copied" />
+        </div>
 
         <fieldset class="app__modes">
           <legend class="sr-only">Mode</legend>
@@ -238,6 +250,17 @@ const xh = crosshairLook ? { ...crosshairGeometry(crosshairLook), color: crossha
               <div><dt>Horizontal stretch</dt><dd data-out="stretch">–</dd></div>
               <div><dt>Sideways speed on screen vs native</dt><dd data-out="speed">–</dd></div>
             </dl>
+
+            <div class="app__go-row" data-go-row>
+              <p class="app__status" data-status role="status" aria-live="polite"></p>
+              <button class="btn btn--primary app__go" type="submit" data-go>
+                <Icon name="crosshair" /> <span data-go-label>Go</span>
+              </button>
+            </div>
+            <p class="app__tip">
+              In the room: <b>click</b> to shoot, <b>Esc</b> brings these settings back. The red post is 0°: turn until
+              you're back on it to check a full 360.
+            </p>
           </section>
         </div>
 
@@ -259,23 +282,14 @@ const xh = crosshairLook ? { ...crosshairGeometry(crosshairLook), color: crossha
           </div>
           <p class="app__calib-result" data-calib-result role="status" aria-live="polite"></p>
         </details>
-
-        <div class="app__go-row" data-go-row>
-          <p class="app__status" data-status role="status" aria-live="polite"></p>
-          <button class="btn btn--primary app__go" type="submit" data-go>
-            <Icon name="crosshair" /> <span data-go-label>Go</span>
-          </button>
-        </div>
-        <p class="app__tip">
-          In the room: <b>click</b> to shoot, <b>Esc</b> brings these settings back. The red post is 0°: turn until
-          you're back on it to check a full 360.
-        </p>
       </form>
     </div>
   </main>
 </Base>
 
 <style>
+  /* the menu bar gets out of the way while you aim */
+  :global(html:has([data-menu][hidden])) :global([data-nav]) { display: none; }
   /* the whole page is the app */
   :global(html),
   :global(body) { overflow: hidden; }
@@ -375,10 +389,8 @@ const xh = crosshairLook ? { ...crosshairGeometry(crosshairLook), color: crossha
     inset: 0;
     display: grid;
     overflow-y: auto;
-    padding: clamp(12px, 3vh, 32px) 16px;
-    background: rgba(10, 11, 34, 0.6);
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
+    padding: calc(var(--nav-h) + clamp(12px, 2.5vh, 28px)) 16px clamp(12px, 2.5vh, 28px);
+    background: rgba(10, 11, 34, 0.22); /* the room stays visible around the panel */
   }
   .app__menu[hidden] { display: none; }
   .app__panel {
@@ -387,34 +399,19 @@ const xh = crosshairLook ? { ...crosshairGeometry(crosshairLook), color: crossha
     padding: clamp(18px, 3vw, 28px);
     border-radius: var(--radius);
     border: 1px solid var(--border-strong);
-    background: rgba(20, 18, 52, 0.86);
+    background: rgba(20, 18, 52, 0.95);
     box-shadow: 0 24px 80px -24px rgba(0, 0, 0, 0.8);
   }
   .app__head { margin-bottom: 16px; }
-  .app__back {
-    display: inline-flex;
-    gap: 6px;
-    margin-bottom: 10px;
-    font-size: 0.875rem;
-    color: var(--text-muted);
-    text-decoration: none;
-  }
-  .app__back:hover { color: var(--cream); }
   .app__title { font-size: clamp(1.875rem, 4vw, 2.75rem); }
   .app__lede { margin-top: 6px; color: var(--text-muted); font-size: 0.9375rem; }
 
-  .app__unsupported {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    margin-bottom: 16px;
-    padding: 12px 14px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 138, 61, 0.5);
-    color: var(--cream);
-  }
-  .app__unsupported[hidden] { display: none; }
-  .app__unsupported :global(svg) { flex: none; }
+  /* no mouse to capture (phones, tablets): this instead of the form */
+  .app__unsupported { display: none; }
+  :global(.no-aim) .app__unsupported { display: grid; justify-items: start; gap: 16px; }
+  :global(.no-aim) .app__panel > :not(.app__head, .app__unsupported) { display: none; }
+  .app__unsupported :global(img) { width: 100%; height: auto; border-radius: 10px; }
+  .app__unsupported p { color: var(--cream); }
 
   /* mode switch */
   .app__modes {
@@ -441,7 +438,7 @@ const xh = crosshairLook ? { ...crosshairGeometry(crosshairLook), color: crossha
   .app__mode small { font-size: 0.8125rem; color: var(--text-muted); }
   .app__mode:hover > span { border-color: var(--lilac); }
   .app__mode input:checked + span { border-color: var(--moon-red); background: rgba(232, 38, 59, 0.1); }
-  .app__mode input:focus-visible + span { outline: 2px solid var(--moon-red); outline-offset: 2px; }
+  .app__mode input:focus-visible + span { outline: 2px solid var(--cream); outline-offset: 2px; }
   @media (max-width: 560px) {
     .app__modes { grid-template-columns: 1fr; }
   }
@@ -451,8 +448,8 @@ const xh = crosshairLook ? { ...crosshairGeometry(crosshairLook), color: crossha
     margin-bottom: 18px;
     padding: 14px 16px;
     border-radius: 10px;
-    border: 1px solid rgba(232, 38, 59, 0.35);
-    background: rgba(232, 38, 59, 0.05);
+    border: 1px solid var(--border-strong);
+    background: color-mix(in srgb, var(--lilac) 7%, transparent);
   }
   .app__finder[hidden],
   .app__finder [hidden] { display: none; }
@@ -476,7 +473,7 @@ const xh = crosshairLook ? { ...crosshairGeometry(crosshairLook), color: crossha
   .app__radar :global(svg) { display: block; width: 100%; max-width: 330px; height: auto; margin: 0 auto; overflow: visible; }
   .app__radar :global(.rd-ring) { fill: none; stroke: rgba(185, 166, 255, 0.16); stroke-width: 1; }
   .app__radar :global(.rd-ring--outer) { stroke: rgba(185, 166, 255, 0.32); }
-  .app__radar :global(.rd-label) { font-family: var(--font-body); font-size: 11px; font-weight: 500; fill: var(--text-muted); }
+  .app__radar :global(.rd-label) { font-family: var(--font-body); font-size: 12px; font-weight: 500; fill: var(--text-muted); }
   .app__radar :global(.rd-own) { fill-opacity: 0.22; stroke-width: 2; stroke-linejoin: round; }
   .app__radar :global(.rd-ghost) { fill: none; stroke-width: 1.5; stroke-dasharray: 4 3; stroke-linejoin: round; opacity: 0.85; }
   .app__radar :global(.rd-dot) { stroke: #14123a; stroke-width: 2; }
@@ -545,6 +542,7 @@ const xh = crosshairLook ? { ...crosshairGeometry(crosshairLook), color: crossha
   .app__field--wide { grid-column: 1 / -1; }
   .app__field > span,
   .app__field > legend { font-size: 0.8125rem; color: var(--text-muted); padding: 0; }
+  .app__field > legend { margin-bottom: 6px; } /* grid gap doesn't apply to a legend */
   .app__field input,
   .app__field select {
     width: 100%;
@@ -561,7 +559,7 @@ const xh = crosshairLook ? { ...crosshairGeometry(crosshairLook), color: crossha
   }
   .app__field select { font-family: var(--font-body); font-weight: 500; font-size: 0.9375rem; }
   .app__field input:focus-visible,
-  .app__field select:focus-visible { outline: 2px solid var(--moon-red); outline-offset: 1px; }
+  .app__field select:focus-visible { outline: 2px solid var(--cream); outline-offset: 1px; }
   .app__pair { display: flex; align-items: center; gap: 8px; }
   .app__pair > span { color: var(--text-muted); }
   .app__pair .btn { flex: none; }
@@ -637,16 +635,15 @@ const xh = crosshairLook ? { ...crosshairGeometry(crosshairLook), color: crossha
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-end;
     gap: 12px 20px;
     margin-top: 20px;
   }
   .app__go-row[hidden] { display: none; }
-  .app__status { flex: 1 1 260px; font-size: 0.875rem; color: var(--text-muted); }
+  .app__status { flex: 1 1 100%; font-size: 0.875rem; color: var(--text-muted); }
   .app__status:empty { display: none; }
-  .app__go { min-width: 170px; min-height: 48px; font-size: 1.0625rem; }
+  .app__go { flex: 1; min-height: 52px; font-size: 1.0625rem; }
   .app__go:disabled { opacity: 0.6; cursor: wait; }
-  .app__tip { margin-top: 12px; font-size: 0.8125rem; color: var(--text-muted); text-align: right; }
+  .app__tip { margin-top: 12px; font-size: 0.8125rem; color: var(--text-muted); }
   .app__tip b { color: var(--cream); }
 </style>
 
@@ -712,7 +709,6 @@ const xh = crosshairLook ? { ...crosshairGeometry(crosshairLook), color: crossha
   const hasLock = "requestPointerLock" in HTMLElement.prototype;
   const supported = finePointer && hasLock;
   if (!supported) {
-    $<HTMLElement>("[data-unsupported]").hidden = false;
     goBtn.disabled = true;
     $<HTMLButtonElement>("[data-calib-start]").disabled = true;
   }

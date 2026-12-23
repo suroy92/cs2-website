@@ -13,7 +13,7 @@
   /* Accents */
   --violet: #7b5ce0; /* non-text only (hovers, glows) — 4.1:1 */
   --lilac: #b9a6ff;
-  --moon-red: #e8263b; /* the "1x" red — accents, focus rings, large text */
+  --moon-red: #e8263b; /* the "1x" red — actions, selection, large text */
   --moon-red-text: #ff4d5e; /* AA-safe red for small text on dark */
   --moon-red-fill: #d41c33; /* button fill — 5.2:1 with white */
   --sakura: #ff5fa2;

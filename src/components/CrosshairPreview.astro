@@ -4,7 +4,9 @@
  * crosshair values in profile.ts, drawn as literal pixels (lib/crosshair.ts).
  * Shown at ACTUAL SIZE in real screen pixels: a small script divides by
  * devicePixelRatio, so on a high-DPI / scaled display (or a zoomed browser)
- * a 2px arm is still exactly 2 physical pixels.
+ * a 2px arm is still exactly 2 physical pixels. Beside it, the same crosshair
+ * and the same spot on the map are shown ZOOM times larger, like through a
+ * scope. Those close-ups are upscaled ahead of time (scripts/prepare-images.mjs).
  *
  * Backgrounds: every image in src/assets/crosshair-bg/ (in-game screenshots;
  * the crosshair sits on the image's center). Dust II is the starting one;
@@ -23,12 +25,14 @@ const { look } = Astro.props;
 
 // The SVG is rendered at size × size screen pixels, i.e. 1 unit = 1 pixel (see lib/crosshair.ts).
 const { size: V, rects, outline: ot, opacity: fillOpacity } = crosshairGeometry(look);
+const ZOOM = 4; // keep in sync with ZOOM in scripts/prepare-images.mjs
 const label = `Crosshair preview: ${look.tStyle ? "T-shaped" : "cross"}, ${look.color} color, length ${look.length}, gap ${look.gap}, thickness ${look.thickness}${look.dot ? ", with center dot" : ""}${look.outline ? ", with outline" : ""}.`;
 
 /* ---------- Map backgrounds ---------- */
 const files = import.meta.glob<{ default: ImageMetadata }>("../assets/crosshair-bg/*.{jpg,jpeg,png,webp,avif}", {
   eager: true,
 });
+const closeUps = import.meta.glob<{ default: ImageMetadata }>("../assets/generated/crosshair-zoom/*.webp", { eager: true });
 const NAMES: Record<string, string> = {
   dust2: "Dust II",
   mirage: "Mirage",
@@ -51,8 +55,12 @@ const maps = (
         getImage({ src: img, format: "webp", quality: 80 }),
         getImage({ src: img, width: 64, height: 64, fit: "cover", format: "webp", quality: 60 }),
       ]);
+      // no close-up yet (a screenshot added while the dev server runs): the browser enlarges the original
+      const close = closeUps[`../assets/generated/crosshair-zoom/${id}.webp`]?.default;
       return {
         id,
+        zoom: close?.src ?? full.src,
+        zoomW: close?.width ?? img.width * ZOOM,
         name: NAMES[id] ?? id.charAt(0).toUpperCase() + id.slice(1),
         full: full.src,
         thumb: thumb.src,
@@ -66,27 +74,32 @@ const maps = (
 // shows immediately. With no images in the folder, the stage stays plain dark.
 const first = maps[0];
 const hasAction = Astro.slots.has("action");
-const firstStyle = first ? `--map:url("${first.full}");--map-w:${first.w};--map-h:${first.h}` : undefined;
+const firstStyle = first ? `--map:url("${first.full}");--map-w:${first.w};--map-h:${first.h};--close:url("${first.zoom}");--close-w:${first.zoomW}` : undefined;
 ---
 
 <figure class="xh" data-xh data-bg={first ? "map" : "dark"}>
   <div class="xh__stage" style={firstStyle}>
-    <svg
-      class="xh__svg"
-      viewBox={`0 0 ${V} ${V}`}
-      width={V}
-      height={V}
-      data-px={V}
-      role="img"
-      aria-label={label}
-      shape-rendering="crispEdges"
-    >
-      {ot > 0 && rects.map((r) => (
-        <rect x={r.x - ot} y={r.y - ot} width={r.w + ot * 2} height={r.h + ot * 2} fill="#000" fill-opacity={fillOpacity} />
-      ))}
-      {rects.map((r) => <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={look.color} fill-opacity={fillOpacity} />)}
-    </svg>
-    <span class="xh__zoom techno" aria-hidden="true">Actual size</span>
+    {[1, ZOOM].map((scale) => (
+      <div class:list={["xh__pane", { "xh__pane--zoom": scale > 1 }]}>
+        <svg
+          class="xh__svg"
+          viewBox={`0 0 ${V} ${V}`}
+          width={V * scale}
+          height={V * scale}
+          data-px={V * scale}
+          role={scale === 1 ? "img" : undefined}
+          aria-label={scale === 1 ? label : undefined}
+          aria-hidden={scale === 1 ? undefined : "true"}
+          shape-rendering="crispEdges"
+        >
+          {ot > 0 && rects.map((r) => (
+            <rect x={r.x - ot} y={r.y - ot} width={r.w + ot * 2} height={r.h + ot * 2} fill="#000" fill-opacity={fillOpacity} />
+          ))}
+          {rects.map((r) => <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={look.color} fill-opacity={fillOpacity} />)}
+        </svg>
+        <span class="xh__scale techno" aria-hidden="true">{scale === 1 ? "Actual size" : `${scale}× zoom`}</span>
+      </div>
+    ))}
   </div>
   {(maps.length > 1 || hasAction) && (
   <figcaption class="xh__bar">
@@ -98,13 +111,14 @@ const firstStyle = first ? `--map:url("${first.full}");--map-w:${first.w};--map-
           class="xh__sw"
           data-sw="map"
           data-src={m.full}
+          data-zoom={m.zoom}
+          data-zoom-w={m.zoomW}
           data-w={m.w}
           data-h={m.h}
           aria-pressed={i === 0 ? "true" : "false"}
-          title={m.name}
-          style={`background-image:url("${m.thumb}")`}
         >
-          <span class="sr-only">{m.name} background</span>
+          <img src={m.thumb} alt="" width="28" height="28" loading="lazy" decoding="async" />
+          {m.name}<span class="sr-only"> background</span>
         </button>
       ))}
     </div>
@@ -122,33 +136,48 @@ const firstStyle = first ? `--map:url("${first.full}");--map-w:${first.w};--map-
     overflow: hidden;
     background: color-mix(in srgb, var(--bg-deep) 60%, transparent);
   }
+  /* Two views side by side: the real thing, and a close-up */
   .xh__stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(150px, 34%, 380px);
+    height: clamp(200px, 36vh, 360px);
+  }
+  .xh__pane {
     position: relative;
-    height: clamp(140px, 22vh, 200px);
+    overflow: hidden;
     display: grid;
     place-items: center;
     background: linear-gradient(180deg, #2c2d33 0%, #1d1e22 100%);
   }
+  .xh__pane--zoom { border-left: 2px solid var(--bg-deep); }
+  @media (max-width: 479px) {
+    .xh__stage { grid-template-columns: 1fr 1fr; height: 220px; }
+  }
   /* Map: centered, at 1 image pixel = 1 screen pixel (--dpr set by the script) */
-  .xh[data-bg="map"] .xh__stage {
+  .xh[data-bg="map"] .xh__pane {
     background:
-      /* 1 image px = 1 screen px; scaled up only if the strip is wider than the image */
+      /* never narrower than the pane */
       var(--map) center / max(calc(var(--map-w, 960) * 1px / var(--dpr, 1)), 100%) auto no-repeat,
       #1d1e22;
   }
-  .xh__svg {
-    /* width/height = viewBox size → 1 unit = 1 px; JS corrects for devicePixelRatio */
-    flex: none;
+  .xh[data-bg="map"] .xh__pane--zoom {
+    background: var(--close) center / max(calc(var(--close-w, 960) * 1px / var(--dpr, 1)), 100%) auto no-repeat, #1d1e22;
   }
-  .xh__zoom {
+  .xh__svg {
+    /* width/height = viewBox size × zoom; JS corrects for devicePixelRatio */
+    flex: none;
+    max-width: none;
+  }
+  .xh__scale {
     position: absolute;
     left: 10px;
     top: 10px;
     padding: 3px 8px;
     border-radius: 6px;
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba(0, 0, 0, 0.6);
     color: #fff;
-    font-size: 0.625rem;
+    font-size: 0.75rem;
+    white-space: nowrap;
   }
   .xh__bar {
     display: flex;
@@ -165,23 +194,26 @@ const firstStyle = first ? `--map:url("${first.full}");--map-w:${first.w};--map-
     margin-right: auto; /* map choices on the left; an action button (if any) on the right, growing left */
   }
   .xh__sw {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    border: 2px solid transparent;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
-    padding: 0;
-    background-color: #26272c;
-    background-position: center;
-    background-size: cover;
-    transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 3px 12px 3px 4px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease);
   }
-  .xh__sw:hover { transform: scale(1.1); }
-  .xh__sw[aria-pressed="true"] { border-color: var(--moon-red); }
-  @media (max-width: 420px) {
-    .xh__sw { width: 26px; height: 26px; }
-    .xh__swatches { gap: 5px; }
+  .xh__sw img { width: 28px; height: 28px; border-radius: 50%; }
+  @media (max-width: 479px) {
+    .xh__sw { padding-inline: 11px; }
+    .xh__sw img { display: none; }
   }
+  .xh__sw:hover { color: var(--cream); border-color: var(--border-strong); }
+  .xh__sw[aria-pressed="true"] { color: var(--cream); border-color: var(--moon-red); }
 </style>
 
 <script>
@@ -212,6 +244,8 @@ const firstStyle = first ? `--map:url("${first.full}");--map-w:${first.w};--map-
           // set only on click, so map images load on demand
           stage.style.setProperty("--map", `url("${b.dataset.src}")`);
           stage.style.setProperty("--map-w", b.dataset.w!);
+          stage.style.setProperty("--close", `url("${b.dataset.zoom}")`);
+          stage.style.setProperty("--close-w", b.dataset.zoomW!);
           stage.style.setProperty("--map-h", b.dataset.h!);
         }
         fig.dataset.bg = b.dataset.sw;

@@ -57,16 +57,14 @@ export const profile: Profile = {
     zoomSensitivity: 1.0, // not shown on the site
   },
 
-  // Your in-game crosshair (cl_crosshair* commands). The Settings tab, the
-  // preview and the sens tester show these values. The "Download autoexec.cfg"
-  // button serves src/data/autoexec.cfg instead, so run `npm run sync-cfg`
-  // after changing the crosshair in-game.
+  // Your in-game crosshair (cl_crosshair* commands). Change the numbers here and
+  // everything follows: the Settings tab, the preview, the sens tester, the
+  // "Copy crosshair code" buttons and the crosshair lines of the autoexec.cfg download.
   crosshair: {
-    code: "CSR8x92joO3YdMa7wWtNTY4BhtYhCZdOD6iCYZiCHDWKUU",
     style: 4, // cl_crosshairstyle 4 (Classic Static)
-    length: 2, // cl_crosshair_length 2
-    thickness: 2, // cl_crosshair_thickness 2
-    gap: 1, // cl_crosshair_gap 1
+    length: 3, // cl_crosshair_length
+    thickness: 1, // cl_crosshair_thickness
+    gap: 2, // cl_crosshair_gap
     outline: false, // cl_crosshair_drawoutline 0
     dot: false, // cl_crosshairdot 0
     color: "#00FF00", // cl_crosshaircolor_r/g/b 0 255 0

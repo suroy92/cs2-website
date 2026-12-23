@@ -216,3 +216,58 @@ const { tagline, wordmark, line, crosshairCode, sensHref, next } = Astro.props;
     .intro__wheel { animation: none; }
   }
 </style>
+
+<script>
+  /* One scroll down from the first screen glides to the next section; from there
+     on, scrolling is the browser's own. Wheel and trackpad only: touch, keys and
+     the scrollbar are left alone. */
+  const intro = document.querySelector<HTMLElement>("[data-intro]");
+  const cue = intro?.querySelector<HTMLAnchorElement>(".intro__cue");
+  const next = cue && document.querySelector<HTMLElement>(cue.hash);
+
+  if (intro && next) {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let gliding = false;
+    let glideEnd = 0; // when the glide finished
+    let lastWheel = 0;
+    let lastDelta = 0;
+    const finish = () => {
+      if (!gliding) return;
+      gliding = false;
+      glideEnd = performance.now();
+    };
+    addEventListener("scrollend", finish);
+
+    addEventListener(
+      "wheel",
+      (e) => {
+        const now = performance.now();
+        const sinceLast = now - lastWheel;
+        const fading = e.deltaY < lastDelta; // a trackpad swipe running out
+        lastWheel = now;
+        lastDelta = e.deltaY;
+        // zooming, sideways scrolling and going back up stay native (going up also interrupts the glide)
+        if (e.ctrlKey || e.shiftKey || e.deltaY <= 0 || Math.abs(e.deltaX) > e.deltaY) return;
+
+        // the rest of the same gesture (trackpads keep sending events) must not overshoot
+        const sameGesture = sinceLast < 150 && now - glideEnd < (fading ? 2000 : 600);
+        if (gliding || sameGesture) {
+          e.preventDefault();
+          return;
+        }
+        // only from the first screen, and only once all of it has been seen
+        const nearTop = scrollY < intro.offsetHeight / 2;
+        const allSeen = intro.getBoundingClientRect().bottom <= innerHeight + 40;
+        if (!nearTop || !allSeen) return;
+
+        e.preventDefault();
+        gliding = true;
+        next.scrollIntoView(); // smooth (global.css)
+        // reduced motion: no slide, the section fades in where it is
+        if (reduced.matches) next.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: "ease-out" });
+        setTimeout(finish, 1200); // in case scrollend never comes
+      },
+      { passive: false },
+    );
+  }
+</script>

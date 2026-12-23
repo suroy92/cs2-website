@@ -9,10 +9,10 @@ import Nav from "../components/Nav.astro";
 import Intro from "../components/Intro.astro";
 import SettingsTabs from "../components/SettingsTabs.astro";
 import SectionHeading from "../components/SectionHeading.astro";
-import GearColumns from "../components/GearColumns.astro";
+import GearList from "../components/GearList.astro";
 import VideoCard from "../components/VideoCard.astro";
 import Footer from "../components/Footer.astro";
-import Icon from "../components/Icon.astro";
+import Button from "../components/Button.astro";
 import {
   profile,
   wordmark,
@@ -20,6 +20,7 @@ import {
   introLine,
   settingsLede,
   tabs,
+  keyStats,
   crosshairLook,
   crosshairCode,
   getAutoexecBase64,
@@ -28,20 +29,13 @@ import {
   videos,
   linkColumns,
   youtubeUrl,
+  navItems,
   siteBase,
 } from "../lib/content";
 
 const showSettings = tabs.length > 0;
 const showGear = gear.length > 0 || rig.length > 0;
 const showVideos = videos.length > 0;
-
-const navItems = [
-  showSettings && { href: "#settings", label: "Settings" },
-  showGear && { href: "#gear", label: "Gear" },
-  showVideos && { href: "#videos", label: "Videos" },
-  { href: `${siteBase}sens`, label: "Sens tester", icon: "target", desktopOnly: true },
-].filter(Boolean) as { href: string; label: string; icon?: "target"; desktopOnly?: boolean }[];
-
 ---
 
 <Base>
@@ -61,6 +55,7 @@ const navItems = [
       <SettingsTabs
         tabs={tabs}
         lede={settingsLede}
+        stats={keyStats}
         crosshair={crosshairLook}
         crosshairCode={crosshairCode}
         autoexec={getAutoexecBase64()}
@@ -72,7 +67,7 @@ const navItems = [
       <section class="section" id="gear" aria-labelledby="gear-title">
         <div class="container">
           <SectionHeading id="gear-title" title="Gear" />
-          <GearColumns peripherals={gear} pc={rig.map((p) => ({ category: p.part, name: p.name }))} />
+          <GearList peripherals={gear} pc={rig} />
         </div>
       </section>
     )}
@@ -81,16 +76,17 @@ const navItems = [
       <section class="section section--tint" id="videos" aria-labelledby="videos-title">
         <div class="container">
           <SectionHeading id="videos-title" title="Videos" />
-          <div class:list={["video-grid", { "video-grid--single": videos.length === 1 }]}>
-            {videos.map((v) => <VideoCard id={v.id} title={v.title} description={v.description} />)}
-          </div>
-          {youtubeUrl && (
-            <p class="more">
-              <a class="btn btn--ghost" href={youtubeUrl} target="_blank" rel="noopener noreferrer">
-                More on YouTube <Icon name="external" size={16} />
-                <span class="sr-only">(opens in a new tab)</span>
-              </a>
-            </p>
+          {videos.length === 1 ? (
+            <VideoCard {...videos[0]} feature>
+              {youtubeUrl && <Button variant="outline" icon="video" label="More on YouTube" href={youtubeUrl} external />}
+            </VideoCard>
+          ) : (
+            <>
+              <div class="video-grid">
+                {videos.map((v) => <VideoCard id={v.id} title={v.title} description={v.description} />)}
+              </div>
+              {youtubeUrl && <p class="more"><Button icon="video" label="More on YouTube" href={youtubeUrl} external /></p>}
+            </>
           )}
         </div>
       </section>
@@ -112,7 +108,5 @@ const navItems = [
   @media (min-width: 1024px) {
     .video-grid { grid-template-columns: repeat(3, 1fr); gap: 24px; }
   }
-  /* one video: shown large instead of alone in a column of three */
-  .video-grid--single.video-grid { grid-template-columns: 1fr; max-width: 860px; }
   .more { margin-top: 24px; display: flex; }
 </style>

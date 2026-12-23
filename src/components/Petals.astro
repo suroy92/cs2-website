@@ -2,7 +2,8 @@
 /**
  * Drifting sakura petals — pure CSS, no JS.
  * 10 petals (6 on phones), low opacity, pointer-events: none.
- * Removed entirely under prefers-reduced-motion.
+ * They fall behind the content, and only on the first screen, where
+ * the art shows. Removed under prefers-reduced-motion.
  * Values are fixed (not random) so the build is deterministic.
  */
 const petals = [
@@ -32,10 +33,12 @@ const petals = [
   .petals {
     position: fixed;
     inset: 0;
-    z-index: 40;
+    z-index: -1; /* above the background art (earlier in the page), behind everything else */
     pointer-events: none;
     overflow: hidden;
+    transition: opacity 700ms var(--ease), visibility 700ms;
   }
+  :global(body.is-reading) .petals { opacity: 0; visibility: hidden; }
   .petal {
     position: absolute;
     top: -24px;

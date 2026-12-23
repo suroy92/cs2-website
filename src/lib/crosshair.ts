@@ -4,7 +4,10 @@
  *   thickness → arm width
  *   length    → arm length
  *   gap       → empty space between each arm and the center
- *               (the center itself is a thickness × thickness square)
+ *               (the center itself is a thickness × thickness square).
+ *               With an odd thickness CS2 counts the center pixel as part of
+ *               the gap, so the visible space is 1 px smaller: thickness 1 and
+ *               gap 2 leaves 1 px on each side of the center pixel.
  */
 
 /** The crosshair values the drawing needs, already checked by lib/content.ts. */
@@ -44,7 +47,7 @@ export function crosshairGeometry(x: CrosshairLook): CrosshairGeometry {
   const outline = x.outline ? Math.max(1, Math.round(x.outlineThickness ?? 1)) : 0;
   const half = thickness / 2;
   // distance from the center to where each arm starts
-  const inner = Math.max(0, half + x.gap);
+  const inner = half + Math.max(0, x.gap - (thickness % 2));
   const size = Math.max(10, Math.ceil(2 * (inner + length + outline)) + 6);
   const mid = size / 2;
 

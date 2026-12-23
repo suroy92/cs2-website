@@ -9,7 +9,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: calc(var(--nav-h) + 16px);
+  scroll-padding-top: calc(var(--nav-h) / 2); /* sections bring their own space above the heading */
   -webkit-text-size-adjust: 100%;
   color-scheme: dark;
 }
@@ -38,9 +38,9 @@ a { color: inherit; }
 h1, h2, h3, h4, p { margin: 0; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 
-/* Focus — always visible, always red */
+/* Focus — always visible; cream, so red stays for actions and selection */
 :focus-visible {
-  outline: 2px solid var(--moon-red);
+  outline: 2px solid var(--cream);
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -147,7 +147,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   background: var(--surface-strong);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(232, 38, 59, 0.5);
+  border: 1px solid var(--border-strong);
   color: var(--cream);
   font-size: 0.875rem; font-weight: 500;
   box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);

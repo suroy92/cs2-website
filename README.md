@@ -14,7 +14,7 @@ npm run dev        # http://localhost:4321
 | `npm run preview` | Serves `dist/` locally to test the production build |
 | `npm run check` | Type-checks everything |
 | `npm run sync-cfg` | Copies your real `autoexec.cfg` and `cs2_video.txt` from Steam into `src/data/` (see below) |
-| `npm run images` | Regenerates the phone background slices on their own (`dev` and `build` already do this) |
+| `npm run images` | Regenerates the phone background slices and crosshair close-ups on their own (`dev` and `build` already do this) |
 
 ---
 
@@ -38,12 +38,12 @@ Change the values in `mouse`, `crosshair`, `viewmodel`, `video`, `launchOptions`
 
 ```ts
 mouse: { dpi: 1000, sensitivity: 0.9, ... }          // eDPI 900 now shows up
-crosshair: { code: "CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx", ... }  // "Copy crosshair code" button appears
-launchOptions: "-novid -high +fps_max 0",             // Launch Options tab appears
+crosshair: { length: 3, thickness: 1, gap: 2, ... }  // preview, table and crosshair code all follow
+launchOptions: "-novid -high +fps_max 0",             // Launch tab appears
 binds: [{ action: "Jump throw", key: "Mouse 4" }],    // Binds tab appears
 ```
 
-**Your real config files.** `src/data/autoexec.cfg` is what the **Download autoexec.cfg** button serves, byte for byte, including your comments and binds. `src/data/cs2_video.txt` feeds the Video tab. After changing settings in-game, refresh both with:
+**Your real config files.** `src/data/autoexec.cfg` is what the **Download autoexec.cfg** button serves, including your comments and binds. Only the values of its crosshair commands are filled in from `profile.ts`; everything else is byte for byte your file. `src/data/cs2_video.txt` feeds the Video tab. After changing settings in-game, refresh both with:
 
 ```bash
 npm run sync-cfg   # copies them from your Steam folders, then commit & push
@@ -51,18 +51,20 @@ npm run sync-cfg   # copies them from your Steam folders, then commit & push
 
 The script is set up with this PC's Steam paths. If they change, override them with `CS2_AUTOEXEC` / `CS2_VIDEO_CFG`. If `src/data/autoexec.cfg` is deleted, the button falls back to a config generated from the known values in `profile.ts`.
 
-The Crosshair and Viewmodel tabs, the crosshair preview and the sens tester all read `profile.ts`, while the download serves `autoexec.cfg`. When you change your crosshair in-game, update `profile.crosshair` **and** run `npm run sync-cfg`, so the page and the download match.
+The Crosshair and Viewmodel tabs, the crosshair preview and the sens tester all read `profile.ts`. When you change your crosshair in-game, update the numbers in `profile.crosshair`: the crosshair code and the crosshair lines of the download follow. (Only crosshair commands already in your `autoexec.cfg` are filled in; the build warns about missing ones.)
 
 **Video settings** come straight from your game's own file. Copy
 `C:\Program Files (x86)\Steam\userdata\<your-id>\730\local\cfg\cs2_video.txt` over
 [`src/data/cs2_video.txt`](src/data/cs2_video.txt) and rebuild. [`src/lib/video.ts`](src/lib/video.ts) translates each entry into the name and option label shown in CS2's Video menu, in menu order. If a value isn't in its table, the row is hidden and the build prints a warning telling you what to add. Brightness, Boost Player Contrast, scaling mode and fps_max aren't stored in that file, so they live in `profile.video`.
 
-The **crosshair preview** redraws itself from `length`, `gap`, `thickness`, `color`, `alpha`, `dot`, `outline` and `tStyle`, at actual pixel size. Its backgrounds are the in-game screenshots in `src/assets/crosshair-bg/` (Dust II first; visitors switch between them with the thumbnails). Drop another screenshot in that folder to add a map.
+The **crosshair code** behind the copy buttons is generated from the `crosshair` numbers and your in-game resolution (`cs2_video.txt`), so change the numbers and you're done. If a value is missing or outside what CS2 allows, the button is hidden. The outline is always black, and settings of the dynamic styles (split, spread limit) use CS2's defaults.
+
+The **crosshair preview** redraws itself from `length`, `gap`, `thickness`, `color`, `alpha`, `dot`, `outline` and `tStyle`, at actual pixel size. Its backgrounds are the in-game screenshots in `src/assets/crosshair-bg/` (Dust II first; visitors switch between them with the thumbnails). Beside it, the center of the scene is shown at 4× zoom; those close-ups are made from the screenshots by `npm run images` (`dev` and `build` run it on start). Drop another screenshot in that folder to add a map, with the aim point in its exact center.
 
 ### Wordmark and headings
 - `handle` is the site name. `handleAccent` is the end of it drawn in red in the wordmark (`"1x"` → metron**1x**); leave it out for a plain wordmark.
 - `tagline` is the line under the wordmark on the first screen and the start of the page description.
-- `intro` is the plain line under the tagline that says what visitors can do here. The first screen also shows a **Copy crosshair code** button (when `crosshair.code` is set) and a link to the sens tester (on touch screens, a link to the settings instead).
+- `intro` is the plain line under the tagline that says what visitors can do here. The first screen also shows a **Copy crosshair code** button (made from your `crosshair` numbers) and a link to the sens tester (on touch screens, a link to the settings instead).
 - `settingsLede` is the line under the Settings heading.
 
 ### Add a video
@@ -83,7 +85,7 @@ The Videos section, its nav link, and the "More on YouTube" button appear automa
 Thumbnails come from `i.ytimg.com` (max-res, with a fallback to HQ). The player only loads when someone clicks play, using the privacy-friendly `youtube-nocookie.com`.
 
 ### Add or change gear
-Add an entry to `gear` or `pc`. These categories get matching icons: Mouse, Keyboard, Mousepad, Headset, Monitor, Controller. Anything else gets a generic icon. Keep `name` to the brand and model ("Kreo Obsidian 27") and put specs in `note` ("1440p · 200 Hz · IPS"); each item is one row in the list.
+Add an entry to `gear` or `pc`. These categories get matching icons: Mouse, Keyboard, Mousepad, Headset, Monitor, Controller. Anything else gets a generic icon. Keep `name` to the brand and model ("Kreo Obsidian 27") and put specs in `note` ("1440p · 200 Hz · IPS"). The **first two** `gear` items are shown large; the rest are listed beside them, and `pc` is one compact strip underneath.
 
 ### Add more links
 Uncomment or add `faceit`, `leetify`, `twitch`, `x` or `discord` under `links`. A labelled footer link shows up for each one, with the site's logo (sites without one, like Leetify, get a generic link icon). Give a list of URLs for several accounts: the first is the main one, the rest are marked "alt".
@@ -94,12 +96,14 @@ Uncomment or add `faceit`, `leetify`, `twitch`, `x` or `discord` under `links`. 
 
 The home page is one normally scrolling page: Home → Settings → Gear → Videos (once you add some), then the footer (copyright and a labelled logo link for every account in `profile.links`).
 
+- **Settings:** your sensitivity, DPI, eDPI and resolution are shown large above the tabs (unknown ones are left out). The Crosshair tab shows the crosshair at actual size and zoomed in, on the map you pick.
 - **Nav:** a fixed bar with Settings, Gear, Videos and the Sens tester (the tester link is hidden on touch screens, since it needs a mouse). The link for the section you're reading is underlined. Links like `/#gear` open at that section.
-- **Background:** the art stays in colour the whole way down; past the first screen a dark veil dims it so text stays readable (see [The background scene](#the-background-scene)).
+- **Scrolling:** one turn of the mouse wheel (or trackpad scroll) on the first screen glides to the next section (with animations turned off in the OS, the section fades in instead). After that the page scrolls normally. The code is in [`src/components/Intro.astro`](src/components/Intro.astro).
+- **Background:** the art fills the first screen, then gives way to a plain night sky (see [The background scene](#the-background-scene)).
 
 ## Sensitivity tester (`/sens`)
 
-A full-window app where anyone can aim around a 3D room with their CS2 sensitivity, 1-to-1. It's linked from the nav, the first screen and the **Mouse** tab in Settings (on phones that tab says "Available on desktop" instead). The settings panel opens over the room; **Go** (or Enter) enters fullscreen and captures the mouse; **Esc** brings the settings back. On Chrome and Edge you stay in fullscreen while you adjust; holding Esc leaves fullscreen.
+A full-window app where anyone can aim around a 3D room with their CS2 sensitivity, 1-to-1. It's linked from the nav, the first screen and the **Mouse** tab in Settings (on phones that tab says "Available on desktop" instead). The settings panel opens over the room; **Go** (or Enter) enters fullscreen and captures the mouse; **Esc** brings the settings back. Phones and tablets see a picture of the room (`src/assets/sens-room.png`) and a button to copy the link instead of the form. On Chrome and Edge you stay in fullscreen while you adjust; holding Esc leaves fullscreen.
 
 There are two modes:
 
@@ -119,7 +123,7 @@ It's prefilled with your DPI, sens, in-game resolution and scaling mode from `pr
 
 ## The background scene
 
-The art is a **fixed background behind the whole site**. A dark veil fades in once you scroll past the first screen, so text stays readable. There are two versions:
+The art is a **fixed background behind the whole site**. A plain night sky fades in over it once you scroll past the first screen, so text stays readable. There are two versions:
 
 | File | Used when | How |
 |---|---|---|
@@ -179,22 +183,24 @@ src/
   lib/content.ts          ← filters out unknowns, formats values, builds tabs/links/autoexec
   lib/video.ts            ← cs2_video.txt → CS2's Video menu names and options
   lib/crosshair.ts        ← crosshair geometry (shared by the preview and the sens tester)
+  lib/crosshair-code.ts   ← crosshair values → CS2 share code
   lib/sens.ts             ← sens tester view math (turn per count, FOV, stretching)
   lib/sens-stats.ts       ← sens tester scoring (flick analysis, radar chart, flick-match)
   lib/viewmodel.ts        ← sens tester pistol (three.js)
   lib/background.ts       ← background srcsets (shared by <Background> and the preloads)
   lib/types.ts            ← Profile type
   assets/                 ← desktop_version.png, phone_version.png (+ generated/ slices),
-                            crosshair-bg/ (preview backgrounds), sfx/ (hit sound), avatar.png
+                            crosshair-bg/ (preview backgrounds), sfx/ (hit sound), avatar.png,
+                            sens-room.png (the tester's picture on phones)
   styles/tokens.css       ← palette, fonts, spacing
   styles/global.css       ← base styles, cards, buttons, chips, toast
   layouts/Base.astro      ← <head>, SEO/OG tags, background, petals
   components/             ← Nav, Intro, Background, SettingsTabs, KeyValueList, CrosshairPreview,
-                            GearColumns, VideoCard, Footer, BrandIcon, Button, SectionHeading,
+                            GearList, VideoCard, Footer, BrandIcon, Button, SectionHeading,
                             Petals, Icon
   pages/index.astro       ← assembles the home page
   pages/sens.astro        ← the sensitivity tester
-scripts/prepare-images.mjs ← phone slices, sky colors, apple-touch-icon.png
+scripts/prepare-images.mjs ← phone slices, sky colors, crosshair close-ups, apple-touch-icon.png
 scripts/sync-cfg.mjs      ← copies autoexec.cfg and cs2_video.txt from Steam
 scripts/ensure-native.mjs ← Windows workaround (see below)
 design/                   ← OG template (+ original artwork, local only)
