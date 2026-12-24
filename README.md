@@ -64,7 +64,7 @@ The **crosshair preview** redraws itself from `length`, `gap`, `thickness`, `col
 ### Wordmark and headings
 - `handle` is the site name. `handleAccent` is the end of it drawn in red in the wordmark (`"1x"` → metron**1x**); leave it out for a plain wordmark.
 - `tagline` is the line under the wordmark on the first screen and the start of the page description.
-- `intro` is the plain line under the tagline that says what visitors can do here. The first screen also shows a **Copy crosshair code** button (made from your `crosshair` numbers) and a link to the sens tester (on touch screens, a link to the settings instead).
+- `intro` is the plain line under the tagline that says what the site has. The first screen also shows a **Copy crosshair code** button (made from your `crosshair` numbers) and a link to the sens tester (on touch screens, a link to the settings instead).
 - `settingsLede` is the line under the Settings heading.
 
 ### Add a video
@@ -131,6 +131,12 @@ The art is a **fixed background behind the whole site**. A plain night sky fades
 | `src/assets/phone_version.png` | the screen is 4:5 or taller (phones, portrait tablets) | split into a top slice (moon, sakura) and a bottom slice (horizon, samurai), pinned to the top and bottom, with the empty sky stretching between them. Nothing gets cropped, whatever the phone's shape. |
 
 Both are converted automatically to responsive AVIF/WebP and preloaded.
+
+### Moving parts
+On wide screens, parts of the art move by **color cycling**: the waterfall, the city lights on the lake, the ramen steam, the lanterns and the two big stars. No pixel moves; each one has a slot in a small palette, and the palette changes. The animation stops when the art is covered, when the tab is hidden, and for visitors who turned animations off in their OS. Phones show the still art.
+
+- Colors and speeds are in `LAYERS` in [`src/components/LivingArt.astro`](src/components/LivingArt.astro). Delete a line there *and* its `layer(...)` call in the script below to drop a part.
+- Which pixels move is decided by [`scripts/make-art-maps.mjs`](scripts/make-art-maps.mjs). Its coordinates fit the current desktop art, so after swapping that image, adjust them and run `node scripts/make-art-maps.mjs`.
 
 ### Swapping the art
 1. Replace either PNG, keeping the same file name. Bigger is better: 2560×1440 (desktop) and 1440×2560 or taller (phone). The current files are 1672 px, which looks fine but slightly soft on high-DPI screens.

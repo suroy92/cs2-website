@@ -1,0 +1,170 @@
+---
+/**
+ * The moving parts of the desktop background art, by color cycling.
+ * A small canvas sits exactly over each part. Its pixels never move: each one
+ * holds a palette slot (scripts/make-art-maps.mjs), and only the colors behind
+ * the slots change. Colors are see-through, so the art's own shading stays.
+ *
+ * Runs only while the art is on show: not on tall screens (phone art), not once
+ * the night sky covers the art, not in a hidden tab, and not under
+ * prefers-reduced-motion. In all those cases the still art is what you see.
+ */
+import maps from "../assets/generated/art-maps.json";
+---
+
+<div class="living" data-living style={`--aw:${maps.art[0]};--ah:${maps.art[1]}`}>
+  {Object.entries(maps.layers).map(([name, m]) => (
+    <canvas data-layer={name} width={m.width} height={m.height} style={`--x:${m.left};--y:${m.top};--w:${m.width};--h:${m.height}`}></canvas>
+  ))}
+</div>
+
+<style>
+  .living {
+    /* one art pixel on screen, as object-fit: cover scales it (.bg is the size container) */
+    --px: max(100cqw / var(--aw), 100cqh / var(--ah));
+    position: absolute;
+    /* same 58% 45% as object-position in Background.astro */
+    left: calc((100cqw - var(--aw) * var(--px)) * 0.58);
+    top: calc((100cqh - var(--ah) * var(--px)) * 0.45);
+    opacity: 0;
+    transition: opacity 600ms var(--ease);
+  }
+  .living.is-on { opacity: 1; }
+  canvas {
+    position: absolute;
+    left: calc(var(--x) * var(--px));
+    top: calc(var(--y) * var(--px));
+    width: calc(var(--w) * var(--px));
+    height: calc(var(--h) * var(--px));
+    max-width: none;
+  }
+  @media (max-aspect-ratio: 4/5) {
+    .living { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .living { display: none; }
+  }
+</style>
+
+<script>
+  const STEP = 85; // ms per tick (about 12 a second)
+  const N = 16; // slots per ramp, as in scripts/make-art-maps.mjs
+
+  type RGB = [number, number, number];
+  type RGBA = [number, number, number, number];
+  /** The color of a slot (0-15) of a ramp at a tick. */
+  type Color = (slot: number, tick: number) => RGBA;
+
+  const mod = (v: number) => ((v % N) + N) % N;
+
+  /** Water: brightens towards the front of a streak, then drops back to the base color. */
+  const flow = (stops: RGB[], alpha: number, ticksPerSlot = 1): Color => {
+    const colors = Array.from({ length: N }, (_, i): RGBA => {
+      const at = Math.pow(i / (N - 1), 1.6) * (stops.length - 1);
+      const k = Math.min(Math.floor(at), stops.length - 2);
+      const [r, g, b] = stops[k].map((c, ch) => c + (stops[k + 1][ch] - c) * (at - k));
+      return [r, g, b, alpha];
+    });
+    return (slot, tick) => colors[mod(slot - Math.floor(tick / ticksPerSlot))];
+  };
+
+  /** A soft wave through the slots: from `low` over the art, through the bare art, to `high`. */
+  const wave = (low: RGBA, high: RGBA, ticksPerSlot: number): Color => (slot, tick) => {
+    const w = Math.sin(((slot - tick / ticksPerSlot) / N) * Math.PI * 2);
+    const [r, g, b, a] = w < 0 ? low : high;
+    return [r, g, b, a * Math.abs(w)];
+  };
+
+  /** Lantern light: a slow, uneven swell, strongest where the paper is brightest. */
+  const glow = (offset: number): Color => (slot, tick) => {
+    const t = tick / 12 + offset; // seconds
+    const level = Math.sin(t * 0.9) * 0.6 + Math.sin(t * 2.3 + 1) * 0.4;
+    const [r, g, b, a] = level < 0 ? [120, 14, 12, 95] : [255, 176, 84, 120];
+    return [r, g, b, a * Math.abs(level) * (0.15 + (0.85 * slot) / (N - 1))];
+  };
+
+  /** A star: every `period` seconds its rays draw in towards the core (sky color covers them) and grow back. */
+  const twinkle = (sky: RGB, period: number, offset: number): Color => (slot, tick) => {
+    const t = (tick / 12 + offset) % period;
+    const drawnIn = t < 1.8 ? Math.sin((t / 1.8) * Math.PI) : 0;
+    const reach = N + 3 - drawnIn * (N - 1);
+    return [...sky, 255 * Math.min(1, Math.max(0, (slot - reach) / 3 + 1))];
+  };
+
+  /* One list per layer, one entry per ramp. Colors are picked to match the art. */
+  const LAYERS: Record<string, Color[]> = {
+    falls: [
+      flow([[92, 84, 205], [108, 92, 216], [150, 116, 230], [226, 164, 245], [250, 214, 255]], 215),
+      flow([[70, 74, 188], [80, 90, 210], [100, 114, 230], [144, 154, 246], [208, 206, 255]], 215),
+      flow([[88, 108, 214], [104, 130, 230], [134, 164, 246], [176, 204, 255], [226, 236, 255]], 140, 2),
+    ],
+    // streaks sink into the water color and light up again, once every 5 seconds or so
+    lake: [wave([32, 26, 98, 165], [255, 156, 116, 62], 4)],
+    // thin and thick stretches rise from the bowl
+    steam: [wave([24, 15, 36, 170], [236, 190, 232, 95], 2)],
+    lanterns: [glow(0), glow(17)],
+    starLeft: [twinkle([6, 5, 32], 9, 6)],
+    starRight: [twinkle([14, 13, 57], 13, 8)],
+  };
+
+  const root = document.querySelector<HTMLElement>("[data-living]");
+  if (root) {
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    const tall = matchMedia("(max-aspect-ratio: 4/5)");
+    let draws: (() => void)[] | undefined;
+    let loading = false;
+    let timer = 0;
+    let tick = 0;
+
+    const prepare = (canvas: HTMLCanvasElement, map: { slots: string }) => {
+      const ramps = LAYERS[canvas.dataset.layer!];
+      const ctx = canvas.getContext("2d")!;
+      const image = ctx.createImageData(canvas.width, canvas.height);
+      const pixels: number[] = [];
+      const slots: number[] = [];
+      const pairs = atob(map.slots);
+      for (let i = 0, p = 0; i < pairs.length; i += 2, p++) {
+        p += pairs.charCodeAt(i);
+        const slot = pairs.charCodeAt(i + 1);
+        if (!slot) continue;
+        pixels.push(p * 4);
+        slots.push(slot - 1);
+      }
+      return () => {
+        const palette = ramps.flatMap((color) => Array.from({ length: N }, (_, s) => color(s, tick)));
+        for (let i = 0; i < pixels.length; i++) image.data.set(palette[slots[i]], pixels[i]);
+        ctx.putImageData(image, 0, 0);
+      };
+    };
+
+    const step = () => {
+      for (const draw of draws!) draw();
+      tick++;
+    };
+    const shown = () => !still.matches && !tall.matches && !document.hidden && !document.body.classList.contains("is-reading");
+    const update = async () => {
+      if (!shown()) {
+        clearInterval(timer);
+        timer = 0;
+        return;
+      }
+      if (!draws) {
+        if (loading) return;
+        loading = true;
+        // only screens that show the desktop art download the maps
+        const { layers } = (await import("../assets/generated/art-maps.json")).default;
+        draws = Object.entries(layers).map(([name, map]) => prepare(root.querySelector(`[data-layer="${name}"]`)!, map));
+      }
+      if (timer || !shown()) return;
+      step();
+      root.classList.add("is-on");
+      timer = window.setInterval(step, STEP);
+    };
+
+    still.addEventListener("change", update);
+    tall.addEventListener("change", update);
+    document.addEventListener("visibilitychange", update);
+    new MutationObserver(update).observe(document.body, { attributeFilter: ["class"] });
+    update();
+  }
+</script>

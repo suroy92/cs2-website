@@ -12,6 +12,7 @@
  * (body.is-reading, set once the intro has mostly scrolled away).
  */
 import { getBackground, sky, TALL, BG_SIZES } from "../lib/background";
+import LivingArt from "./LivingArt.astro";
 
 const bg = await getBackground();
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
@@ -40,6 +41,7 @@ const vars = [
     <source media={TALL} type="image/webp" srcset={bg.phoneBottom.webp} sizes={BG_SIZES} />
     <img src={BLANK} alt="" width={bg.phoneBottom.width} height={bg.phoneBottom.height} decoding="async" />
   </picture>
+  <LivingArt />
   <div class="bg__veil"></div>
 </div>
 
@@ -48,6 +50,7 @@ const vars = [
     position: fixed;
     inset: 0;
     z-index: -1;
+    container-type: size; /* LivingArt.astro measures against it */
     overflow: hidden;
     background: var(--sky-top);
     pointer-events: none;

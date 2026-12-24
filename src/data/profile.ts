@@ -23,8 +23,8 @@ export const profile: Profile = {
   displayName: "♕ metron1x™",
   // shown under the wordmark on the first screen (and the start of the page description)
   tagline: "Programmer by day, clip farmer by night",
-  // the plain line on the first screen: what a visitor can do here
-  intro: "My CS2 crosshair, sensitivity and config. Copy them, or test your own sens 1:1 in the browser.",
+  // the plain line on the first screen: what's on the site
+  intro: "Everything I play CS2 with, from crosshair to mousepad.",
   settingsLede: "Exactly what I run. Copy what you like.", // under the Settings heading
   avatar: avatarImg, // src/assets/avatar.png (resized + converted to AVIF/WebP at build time)
 
