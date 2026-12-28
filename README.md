@@ -10,11 +10,12 @@ npm run dev        # http://localhost:4321
 | Command | What it does |
 |---|---|
 | `npm run dev` | Dev server with live reload |
-| `npm run build` | Prepares the background slices, then builds static files into `dist/` |
+| `npm run build` | Prepares the derived images, then builds static files into `dist/` |
 | `npm run preview` | Serves `dist/` locally to test the production build |
 | `npm run check` | Type-checks everything |
+| `npm test` | Runs the tests in `tests/`: hiding rules, crosshair code, autoexec, finder rounds, targets, calibration |
 | `npm run sync-cfg` | Copies your real `autoexec.cfg` and `cs2_video.txt` from Steam into `src/data/` (see below) |
-| `npm run images` | Regenerates the phone background slices and crosshair close-ups on their own (`dev` and `build` already do this) |
+| `npm run images` | Regenerates the crosshair close-ups on their own (`dev` and `build` already do this) |
 
 ---
 
@@ -63,8 +64,8 @@ The **crosshair preview** redraws itself from `length`, `gap`, `thickness`, `col
 
 ### Wordmark and headings
 - `handle` is the site name. `handleAccent` is the end of it drawn in red in the wordmark (`"1x"` → metron**1x**); leave it out for a plain wordmark.
-- `tagline` is the line under the wordmark on the first screen and the start of the page description.
-- `intro` is the plain line under the tagline that says what the site has. The first screen also shows a **Copy crosshair code** button (made from your `crosshair` numbers) and a link to the sens tester (on touch screens, a link to the settings instead).
+- `tagline` is the start of the page description. On the first screen only screen readers and search engines get it.
+- `intro` is one plain line that says what the site has, also for screen readers and search engines only: the first screen shows just the art, with the name on its wooden sign.
 - `settingsLede` is the line under the Settings heading.
 
 ### Add a video
@@ -119,33 +120,31 @@ What makes it 1-to-1:
 - **Readouts:** eDPI, cm/360, degrees per count, field of view, and how much stretching speeds up sideways motion.
 - **Browser check:** a ruler test that confirms the browser passes mouse counts through untouched. It corrects only browser display-scaling errors, never your mouse's own DPI variation, because CS2 sees that same mouse.
 
-It's prefilled with your DPI, sens, in-game resolution and scaling mode from `profile.ts` and `cs2_video.txt`. Visitors' changes are saved only in their own browser. The view math is in [`src/lib/sens.ts`](src/lib/sens.ts), the scoring in [`src/lib/sens-stats.ts`](src/lib/sens-stats.ts), the pistol in [`src/lib/viewmodel.ts`](src/lib/viewmodel.ts), and the page is [`src/pages/sens.astro`](src/pages/sens.astro). Three.js loads only on this page.
+It's prefilled with your DPI, sens, in-game resolution and scaling mode from `profile.ts` and `cs2_video.txt`. Visitors' changes are saved only in their own browser. The view math is in [`src/lib/sens.ts`](src/lib/sens.ts), the finder's rounds in [`src/lib/finder.ts`](src/lib/finder.ts), where targets go in [`src/lib/targets.ts`](src/lib/targets.ts), the scoring in [`src/lib/sens-stats.ts`](src/lib/sens-stats.ts), the ruler test in [`src/lib/calibration.ts`](src/lib/calibration.ts) and the pistol in [`src/lib/viewmodel.ts`](src/lib/viewmodel.ts). The markup is [`src/pages/sens.astro`](src/pages/sens.astro) and its script [`src/lib/sens-tester.ts`](src/lib/sens-tester.ts). The script and three.js load only on this page, and only on devices that can run it.
 
 ## The background scene
 
-The art is a **fixed background behind the whole site**. A plain night sky fades in over it once you scroll past the first screen, so text stays readable. There are two versions:
+The art is a **fixed background behind the home page** ([`src/components/scene/`](src/components/scene/Scene.astro)). A page turns it off with `<Base scene={false}>`; the sens tester does, since it fills the window. A plain night sky fades in over it once you scroll past the first screen, so text stays readable. Every screen shows the same art, `src/assets/desktop_version.png`, scaled to cover it:
 
-| File | Used when | How |
-|---|---|---|
-| `src/assets/desktop_version.png` | the screen is wider than 4:5 (laptops, desktops, landscape tablets) | covers the screen |
-| `src/assets/phone_version.png` | the screen is 4:5 or taller (phones, portrait tablets) | split into a top slice (moon, sakura) and a bottom slice (horizon, samurai), pinned to the top and bottom, with the empty sky stretching between them. Nothing gets cropped, whatever the phone's shape. |
+- **Wide screens:** `src/assets/desktop_version.png` covers the screen with the moon in the middle. If that would cut off the wooden sign, it starts just left of the sign instead.
+- **Tall screens** (4:5 or taller: phones, portrait tablets): `src/assets/mobile_version.png`, the same scene composed for a phone. Screens less tall than the picture lose some sky and rock at the top and bottom.
 
 Both are converted automatically to responsive AVIF/WebP and preloaded.
 
 ### Moving parts
-On wide screens, parts of the art move by **color cycling**: the two waterfalls, the city lights on the lake, the ramen steam, the lanterns, the big star, about 20 of the small stars, some windows in the city and the warning lights on the towers. No pixel moves; each one has a slot in a small palette, and the palette changes. The animation stops when the art is covered, when the tab is hidden, and for visitors who turned animations off in their OS. Phones show the still art.
+Parts of the art move by **color cycling**: the two waterfalls, the city lights on the lake, the ramen steam, the lanterns, the big star, about 20 of the small stars, some windows in the city and the warning lights on the towers. No pixel moves; each one has a slot in a small palette, and the palette changes. The animation stops when the art is covered, when the tab is hidden, and for visitors who turned animations off in their OS. Only the parts that are on screen are drawn.
 
-- The thin clouds drifting across the moon are separate: [`src/components/Wisps.astro`](src/components/Wisps.astro). Unlike the rest, they really move.
-- Colors and speeds are in `LAYERS` in [`src/components/LivingArt.astro`](src/components/LivingArt.astro). Delete a line there *and* its `layer(...)` call in the script below to drop a part.
-- Which pixels move is decided by [`scripts/make-art-maps.mjs`](scripts/make-art-maps.mjs). Its coordinates fit the current desktop art, so after swapping that image, adjust them and run `node scripts/make-art-maps.mjs`.
+- The thin clouds drifting across the moon are separate: [`src/components/scene/Wisps.astro`](src/components/scene/Wisps.astro). Unlike the rest, they really move.
+- Colors and speeds are in `LAYERS` in [`src/components/scene/LivingArt.astro`](src/components/scene/LivingArt.astro). Delete a line there *and* its `layer(...)` call in the script below to drop a part.
+- Which pixels move is decided by [`scripts/make-art-maps.mjs`](scripts/make-art-maps.mjs). It has a set of coordinates for each picture, so after swapping one, adjust them and run `node scripts/make-art-maps.mjs`.
 
 ### The sign
-On wide screens the name hangs from the roof as a wooden sign, `src/assets/sign.png`. It's a picture, so it does **not** follow `handle` in `profile.ts`: to change it, edit the letters in [`scripts/make-sign.mjs`](scripts/make-sign.mjs) and run `node scripts/make-sign.mjs`. Phones show the text wordmark and buttons instead.
+The name hangs from the roof as a wooden sign, `src/assets/sign.png` (`sign-tall.png` on tall screens). They're pictures, so they do **not** follow `handle` in `profile.ts`: to change the name, edit the letters in [`scripts/make-sign.mjs`](scripts/make-sign.mjs) and run `node scripts/make-sign.mjs`.
 
 ### Swapping the art
-1. Replace either PNG, keeping the same file name. Bigger is better: 2560×1440 (desktop) and 1440×2560 or taller (phone). The current desktop art is 2560×1440; the phone art is 941×1672, which looks fine but slightly soft on high-DPI screens.
-2. Keep the **middle of the phone image calm**: dark sky, no text. Content sits there. On wide screens the only text is the wooden sign hanging from the roof: if new art has no roof there, move `.bg__sign` in [`src/components/Background.astro`](src/components/Background.astro).
-3. Run `npm run dev` or `npm run build`. The phone slices regenerate automatically. If the new phone art puts the moon or horizon somewhere else, adjust `CUT_TOP` / `CUT_BOTTOM` in [`scripts/prepare-images.mjs`](scripts/prepare-images.mjs). Both cuts must land in plain sky.
+1. Replace `src/assets/desktop_version.png` (2560×1440) or `src/assets/mobile_version.png` (1440×3200), keeping the file name and size.
+2. The sign needs a roof to hang from. If that moves, change `SIGN_BOX` (and for the wide art `NARROW_LEFT`) in [`src/lib/art.mjs`](src/lib/art.mjs) and the sign's place in [`scripts/make-sign.mjs`](scripts/make-sign.mjs), then run that script.
+3. Do the same for the moving parts in [`scripts/make-art-maps.mjs`](scripts/make-art-maps.mjs).
 4. If the palette shifts, update [`src/styles/tokens.css`](src/styles/tokens.css).
 
 ### Social preview (`public/og.jpg`)
@@ -162,18 +161,7 @@ The build output is plain static files in `dist/`.
 ### Vercel
 1. Push this folder to a GitHub repo.
 2. In Vercel, click **Add New → Project** and import the repo. It auto-detects Astro (build `npm run build`, output `dist`).
-3. Deploy. The production URL is detected automatically for canonical and Open Graph tags.
-
-### Netlify
-1. Push to GitHub. In Netlify, click **Add new site → Import an existing project** and pick the repo.
-2. `netlify.toml` already sets the build command and publish folder. Deploy.
-
-### GitHub Pages
-1. Push to a GitHub repo on the `main` branch.
-2. In the repo, go to **Settings → Pages → Source** and choose **GitHub Actions**.
-3. The included workflow ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)) builds and deploys on every push.
-   - It assumes a *project* site at `https://<user>.github.io/<repo>/`.
-   - For a *user* site (`<user>.github.io` repo), change `BASE_PATH` to `/` in the workflow.
+3. Deploy. From then on, every push to `main` goes live. The production URL is detected automatically for canonical and Open Graph tags.
 
 ### Custom domain / anywhere else
 Set `SITE_URL` before building so canonical and OG URLs are correct:
@@ -190,32 +178,43 @@ src/
   data/profile.ts         ← all your content
   data/autoexec.cfg       ← your real autoexec, served by the download button (npm run sync-cfg)
   data/cs2_video.txt      ← your real video settings, read by lib/video.ts (npm run sync-cfg)
-  lib/content.ts          ← filters out unknowns, formats values, builds tabs/links/autoexec
+  lib/site.ts             ← this site's content: content.ts fed with the files in data/
+  lib/content.ts          ← filters out unknowns, formats values, builds tabs/links
+  lib/known.ts            ← what counts as "known" (the hiding rules)
+  lib/autoexec.ts         ← the autoexec.cfg download
   lib/video.ts            ← cs2_video.txt → CS2's Video menu names and options
-  lib/crosshair.ts        ← crosshair geometry (shared by the preview and the sens tester)
+  lib/crosshair.ts        ← crosshair geometry (drawn by components/Crosshair.astro)
   lib/crosshair-code.ts   ← crosshair values → CS2 share code
+  lib/sens-tester.ts      ← sens tester page logic (form, room, mouse capture, sound)
+  lib/finder.ts           ← sensitivity finder rules (A/B rounds)
+  lib/targets.ts          ← sens tester targets: placement and hits
+  lib/calibration.ts      ← sens tester ruler test
   lib/sens.ts             ← sens tester view math (turn per count, FOV, stretching)
   lib/sens-stats.ts       ← sens tester scoring (flick analysis, radar chart, flick-match)
   lib/viewmodel.ts        ← sens tester pistol (three.js)
-  lib/background.ts       ← background srcsets (shared by <Background> and the preloads)
+  lib/feedback.ts         ← toast and copy to clipboard
+  lib/art.mjs             ← facts about the art shared by the site and scripts/
   lib/types.ts            ← Profile type
-  assets/                 ← desktop_version.png, phone_version.png (+ generated/ slices),
+  assets/                 ← desktop_version.png, mobile_version.png (+ generated/ images),
                             crosshair-bg/ (preview backgrounds), sfx/ (hit sound), avatar.png,
                             sens-room.png (the tester's picture on phones)
   styles/tokens.css       ← palette, fonts, spacing
-  styles/global.css       ← base styles, cards, buttons, chips, toast
-  layouts/Base.astro      ← <head>, SEO/OG tags, background, petals
-  components/             ← Nav, Intro, Background, SettingsTabs, KeyValueList, CrosshairPreview,
-                            GearList, VideoCard, Footer, BrandIcon, Button, SectionHeading,
-                            Petals, Wisps, Icon
+  styles/global.css       ← base styles, cards, buttons, toast
+  layouts/Base.astro      ← <head>, SEO/OG tags, the scene, toast
+  components/             ← Nav, Intro, SettingsTabs, KeyValueList, CrosshairPreview, Crosshair,
+                            GearList, VideoCard, Footer, BrandIcon, Button, SectionHeading, Icon
+  components/scene/       ← the background: Scene (art, sign, night sky), LivingArt, Wisps, Petals,
+                            its images and preloads
   pages/index.astro       ← assembles the home page
   pages/sens.astro        ← the sensitivity tester
-scripts/prepare-images.mjs ← phone slices, sky colors, crosshair close-ups, apple-touch-icon.png
-scripts/make-sign.mjs     ← the wooden name sign in the desktop art
+scripts/prepare-images.mjs ← crosshair close-ups, maps of the moving parts, apple-touch-icon.png
+tests/                    ← npm test
+scripts/make-art-maps.mjs ← which pixels of the art move
+scripts/make-sign.mjs     ← the wooden name signs in the art
 scripts/sync-cfg.mjs      ← copies autoexec.cfg and cs2_video.txt from Steam
 scripts/ensure-native.mjs ← Windows workaround (see below)
 design/                   ← OG template (+ original artwork, local only)
 ```
 
 ## Windows note: "An Application Control policy has blocked this file"
-Windows Smart App Control can block some of Astro's unsigned native binaries. `scripts/ensure-native.mjs` runs automatically after `npm install` and before `dev`, `build` and `check`. If it detects a blocked binary, it installs the official WebAssembly fallback, which Astro then uses on its own. On other machines (and on Vercel, Netlify and GitHub) it does nothing.
+Windows Smart App Control can block some of Astro's unsigned native binaries. `scripts/ensure-native.mjs` runs automatically after `npm install` and before `dev`, `build` and `check`. If it detects a blocked binary, it installs the official WebAssembly fallback, which Astro then uses on its own. On other machines (and on Vercel) it does nothing.

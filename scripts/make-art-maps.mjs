@@ -1,6 +1,6 @@
 /**
- * Builds the color-cycling maps for the desktop background art (drawn by
- * src/components/LivingArt.astro). Run by hand after changing the art or the
+ * Builds the color-cycling maps for the two background pictures (drawn by
+ * src/components/scene/LivingArt.astro). Run by hand after changing the art or the
  * numbers below:  node scripts/make-art-maps.mjs
  *
  * Each moving part of the scene is a layer: a box of art pixels in which every
@@ -11,12 +11,16 @@
 import sharp from "sharp";
 import { writeFileSync } from "node:fs";
 
-const ART = "src/assets/desktop_version.png";
-const OUT = "src/assets/generated/art-maps.json";
 const N = 16; // slots per ramp
 
-const { width: W, height: H } = await sharp(ART).metadata();
-const art = await sharp(ART).removeAlpha().raw().toBuffer();
+/* The picture being worked on, its size, and its layers so far */
+let art, W, H, layers;
+async function open(file) {
+  const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  [art, W, H, layers] = [data, info.width, info.height, {}];
+  console.log(file);
+}
+const save = (file) => writeFileSync(file, JSON.stringify({ art: [W, H], layers }) + "\n");
 
 /** Same number for the same input, so the maps are identical on every run. */
 const hash = (n) => {
@@ -25,7 +29,6 @@ const hash = (n) => {
 };
 const wrap = (v) => ((Math.floor(v) % N) + N) % N;
 
-const layers = {};
 /**
  * slotAt gets each pixel's position in the box and its color, and returns its slot or 0.
  * Stored as [pixels skipped, slot] byte pairs, since most of a box is empty.
@@ -99,67 +102,39 @@ function waterfall(name, box, { left, right, lanes, streaks, foam, foot }) {
     return 1 + 2 * N + wrap(d * 0.6 + hash((x >> 2) + (y >> 1) * 61) * 5);
   });
 }
-waterfall("falls", { left: 2268, top: 936, width: 184, height: 232 }, {
-  left: [[938, 2376], [950, 2370], [980, 2357], [1000, 2351], [1030, 2345], [1060, 2341], [1090, 2335], [1135, 2330]],
-  right: [[938, 2449], [950, 2446], [980, 2437], [1000, 2431], [1030, 2426], [1060, 2421], [1090, 2418], [1135, 2410]],
-  lanes: 30,
-  streaks: 2.6,
-  foam: [[2330, 1128], [2392, 1128], [2370, 1146], [2384, 1160], [2360, 1166], [2268, 1166], [2268, 1138], [2300, 1126]],
-  foot: [2352, 1134],
-});
-waterfall("fallsLow", { left: 1976, top: 1150, width: 124, height: 82 }, {
-  left: [[1152, 2034], [1165, 2027], [1180, 2024], [1207, 2019]],
-  right: [[1152, 2100], [1160, 2080], [1180, 2074], [1207, 2063]],
-  lanes: 20,
-  streaks: 1.1,
-  foam: [[2016, 1206], [2064, 1206], [2062, 1216], [2040, 1229], [1976, 1229], [1976, 1218]],
-  foot: [2042, 1206],
-});
-
 /* ---------- lake: the reflections of the city lights ---------- */
-/** [from x, to x, from y, to y]: open water, clear of the shore, the cliff and the blossoms */
-const WATER = [
-  [1560, 1600, 1184, 1230], [1600, 1640, 1184, 1250], [1640, 1672, 1184, 1220], [1672, 1696, 1184, 1248],
-  [1696, 1724, 1186, 1214], [1724, 1760, 1198, 1234], [1760, 1795, 1200, 1230], [1795, 1845, 1200, 1272],
-  [1845, 1925, 1203, 1244], [1925, 1975, 1208, 1246], [2075, 2125, 1244, 1385], [2135, 2186, 1247, 1338],
-];
-const LAKE = { left: 1560, top: 1184, width: 626, height: 202 };
-layer("lake", LAKE, (x, y, { r, g, b, light }) => {
-  const ax = x + LAKE.left;
-  const ay = y + LAKE.top;
-  if (!WATER.some(([x1, x2, y1, y2]) => ax >= x1 && ax < x2 && ay >= y1 && ay < y2)) return 0;
+/**
+ * water: [from x, to x, from y, to y] of open water, clear of the shore, the cliff and the blossoms.
+ * pinkTo: left of this the water itself is pink.
+ */
+const lake = (box, water, pinkTo) => layer("lake", box, (x, y, { r, g, b, light }) => {
+  const ax = x + box.left;
+  const ay = y + box.top;
+  if (!water.some(([x1, x2, y1, y2]) => ax >= x1 && ax < x2 && ay >= y1 && ay < y2)) return 0;
   // bands drift towards the viewer; neighboring streaks and rows are out of step
   const band = wrap(Math.sqrt(y + 6) * 4.5 + hash(ax >> 5) * N + hash((ay >> 2) + 300) * 5);
-  // on the left the water itself is pink: only the bright lights on it glitter (second ramp)
-  if (ax < 1700) return g > 105 && r > 200 ? 1 + N + band : 0;
+  // on the pink water only the bright lights on it glitter (second ramp)
+  if (ax < pinkTo) return g > 105 && r > 200 ? 1 + N + band : 0;
   return r < 95 || r < b * 0.8 || light < 50 ? 0 : 1 + band; // 0: plain water
 });
 
 /* ---------- steam over the ramen: two wisps ---------- */
-/** The dark gap between the wisps: [y, x] */
-const GAP = [[1126, 871], [1140, 861], [1152, 860], [1165, 870], [1175, 880], [1185, 880], [1195, 873], [1210, 875]];
-const STEAM = { left: 842, top: 1126, width: 62, height: 84 };
-layer("steam", STEAM, (x, y, { r, g, b, light }) => {
+/** gap: the dark line between the wisps, as [y, x] */
+const steam = (box, gap) => layer("steam", box, (x, y, { r, g, b, light }) => {
   if (light < 70 || r <= b || r - b > 75 || r < g * 1.15) return 0; // rock, or the rim of the bowl
   // the right wisp runs half a turn behind the left one
-  return 1 + wrap(-y * 0.36 + (x + STEAM.left > at(GAP, y + STEAM.top) ? N / 2 : 0));
+  return 1 + wrap(-y * 0.36 + (x + box.left > at(gap, y + box.top) ? N / 2 : 0));
 });
 
 /* ---------- lanterns: slot = how brightly the pixel is lit, one ramp per lantern ---------- */
-const LANTERNS = [
-  { cx: 326, cy: 376, rx: 42, ry: 78 },
-  { cx: 447, cy: 432, rx: 41, ry: 71 },
-];
-const LANTERN_BOX = { left: 282, top: 296, width: 210, height: 210 };
-layer("lanterns", LANTERN_BOX, (x, y, { r, light }) => {
-  const i = LANTERNS.findIndex(({ cx, cy, rx, ry }) => ((x + LANTERN_BOX.left - cx) / rx) ** 4 + ((y + LANTERN_BOX.top - cy) / ry) ** 4 <= 1);
+const lanterns = (box, list) => layer("lanterns", box, (x, y, { r, light }) => {
+  const i = list.findIndex(({ cx, cy, rx, ry }) => ((x + box.left - cx) / rx) ** 4 + ((y + box.top - cy) / ry) ** 4 <= 1);
   if (i < 0 || r < 170) return 0; // caps and ribs
   return 1 + i * N + Math.max(0, Math.min(N - 1, Math.floor(((light - 60) / 180) * N)));
 });
 
 /* ---------- the big star: slot = distance from the middle ---------- */
-const STAR = { cx: 2382, cy: 105, reach: 38, sky: 15 };
-layer("star", { left: STAR.cx - STAR.reach, top: STAR.cy - STAR.reach, width: STAR.reach * 2 + 1, height: STAR.reach * 2 + 1 }, (x, y, { light }) => {
+const star = (STAR) => layer("star", { left: STAR.cx - STAR.reach, top: STAR.cy - STAR.reach, width: STAR.reach * 2 + 1, height: STAR.reach * 2 + 1 }, (x, y, { light }) => {
   const dx = Math.abs(x - STAR.reach);
   const dy = Math.abs(y - STAR.reach);
   const d = Math.hypot(dx, dy);
@@ -224,31 +199,94 @@ function stars(name, box, count) {
   }
   lights(name, box, picked.sort((a, b) => a.y - b.y), 2);
 }
+/* windows on the dark sides of the towers: every one that is not joined to its neighbors is a candidate */
+const windows = (box, towers) => {
+  const found = towers
+    .flatMap(([left, top, width, height]) => spots({ left, top, width, height }, 105))
+    .filter((w) => w.pixels.length >= 6 && w.pixels.length <= 45);
+  lights("windows", box, found.sort((a, b) => hash(a.x * 7 + a.y) - hash(b.x * 7 + b.y)).slice(0, 2 * N), 1);
+};
+
+/* warning lights: the tip of the red tower, then the tips of the two tall antennas */
+const beacons = (box, tips) =>
+  lights(
+    "beacons",
+    box,
+    // only the red of the light, not the sky around it
+    tips.map(([left, top, width, height]) => ({ pixels: spots({ left, top, width, height }, 62).flatMap((s) => s.pixels).filter(([x, y]) => art[(y * W + x) * 3] > 110) })),
+    1,
+  );
+
+/* ========== the wide picture ========== */
+await open("src/assets/desktop_version.png");
+waterfall("falls", { left: 2268, top: 936, width: 184, height: 232 }, {
+  left: [[938, 2376], [950, 2370], [980, 2357], [1000, 2351], [1030, 2345], [1060, 2341], [1090, 2335], [1135, 2330]],
+  right: [[938, 2449], [950, 2446], [980, 2437], [1000, 2431], [1030, 2426], [1060, 2421], [1090, 2418], [1135, 2410]],
+  lanes: 30,
+  streaks: 2.6,
+  foam: [[2330, 1128], [2392, 1128], [2370, 1146], [2384, 1160], [2360, 1166], [2268, 1166], [2268, 1138], [2300, 1126]],
+  foot: [2352, 1134],
+});
+waterfall("fallsLow", { left: 1976, top: 1150, width: 124, height: 82 }, {
+  left: [[1152, 2034], [1165, 2027], [1180, 2024], [1207, 2019]],
+  right: [[1152, 2100], [1160, 2080], [1180, 2074], [1207, 2063]],
+  lanes: 20,
+  streaks: 1.1,
+  foam: [[2016, 1206], [2064, 1206], [2062, 1216], [2040, 1229], [1976, 1229], [1976, 1218]],
+  foot: [2042, 1206],
+});
+lake({ left: 1560, top: 1184, width: 626, height: 202 }, [
+  [1560, 1600, 1184, 1230], [1600, 1640, 1184, 1250], [1640, 1672, 1184, 1220], [1672, 1696, 1184, 1248],
+  [1696, 1724, 1186, 1214], [1724, 1760, 1198, 1234], [1760, 1795, 1200, 1230], [1795, 1845, 1200, 1272],
+  [1845, 1925, 1203, 1244], [1925, 1975, 1208, 1246], [2075, 2125, 1244, 1385], [2135, 2186, 1247, 1338],
+], 1700);
+steam({ left: 842, top: 1126, width: 62, height: 84 }, [[1126, 871], [1140, 861], [1152, 860], [1165, 870], [1175, 880], [1185, 880], [1195, 873], [1210, 875]]);
+lanterns({ left: 282, top: 296, width: 210, height: 210 }, [
+  { cx: 326, cy: 376, rx: 42, ry: 78 },
+  { cx: 447, cy: 432, rx: 41, ry: 71 },
+]);
+star({ cx: 2382, cy: 105, reach: 38, sky: 15 });
 // below the nav links, so nothing flickers behind text, and left and right of the moon
 stars("starsRight", { left: 1550, top: 128, width: 860, height: 330 }, 2 * N);
 stars("starsLeft", { left: 810, top: 195, width: 200, height: 260 }, N / 2);
-
-/* windows on the dark sides of the towers: every one that is not joined to its neighbors is a candidate */
-const TOWERS = [
+windows({ left: 1620, top: 855, width: 385, height: 140 }, [
   [1630, 940, 18, 52], [1655, 916, 42, 74], [1743, 914, 15, 44], [1824, 874, 17, 60],
   [1882, 904, 26, 82], [1932, 908, 34, 78], [1970, 862, 27, 124],
-].map(([left, top, width, height]) => ({ left, top, width, height }));
-const windows = TOWERS.flatMap((box) => spots(box, 105)).filter((w) => w.pixels.length >= 6 && w.pixels.length <= 45);
-lights(
-  "windows",
-  { left: 1620, top: 855, width: 385, height: 140 },
-  windows.sort((a, b) => hash(a.x * 7 + a.y) - hash(b.x * 7 + b.y)).slice(0, 2 * N),
-  1,
-);
+]);
+beacons({ left: 1485, top: 744, width: 510, height: 114 }, [[1489, 790, 13, 11], [1941, 762, 11, 9], [1978, 748, 12, 11]]);
+save("src/assets/generated/art-maps.json");
 
-/* warning lights: the tip of the red tower, then the tips of the two tall antennas */
-const TIPS = [[1489, 790, 13, 11], [1941, 762, 11, 9], [1978, 748, 12, 11]];
-lights(
-  "beacons",
-  { left: 1485, top: 744, width: 510, height: 114 },
-  // only the red of the light, not the sky around it
-  TIPS.map(([left, top, width, height]) => ({ pixels: spots({ left, top, width, height }, 62).flatMap((s) => s.pixels).filter(([x, y]) => art[(y * W + x) * 3] > 110) })),
-  1,
-);
-
-writeFileSync(OUT, JSON.stringify({ art: [W, H], layers }) + "\n");
+/* ========== the tall picture (its big star is behind the menu button, so that one stays still) ========== */
+await open("src/assets/mobile_version.png");
+waterfall("falls", { left: 1244, top: 1916, width: 142, height: 244 }, {
+  left: [[1918, 1322], [1940, 1311], [1963, 1304], [1997, 1297], [2030, 1291], [2063, 1287], [2097, 1283], [2137, 1279]],
+  right: [[1918, 1384], [1940, 1376], [1963, 1370], [1997, 1365], [2030, 1363], [2063, 1361], [2110, 1358], [2114, 1329], [2137, 1326]],
+  lanes: 26,
+  streaks: 2.8,
+  foam: [[1273, 2124], [1329, 2124], [1318, 2158], [1244, 2158], [1244, 2138]],
+  foot: [1292, 2132],
+});
+waterfall("fallsLow", { left: 1010, top: 2143, width: 116, height: 55 }, {
+  left: [[2145, 1078], [2160, 1071], [2181, 1066]],
+  right: [[2145, 1124], [2152, 1116], [2165, 1110], [2181, 1100]],
+  lanes: 16,
+  streaks: 1,
+  foam: [[1064, 2179], [1102, 2179], [1096, 2190], [1080, 2197], [1010, 2197], [1010, 2189], [1040, 2181]],
+  foot: [1084, 2180],
+});
+lake({ left: 740, top: 2130, width: 680, height: 420 }, [
+  [740, 756, 2130, 2190], [756, 800, 2130, 2215], [800, 858, 2130, 2205], [802, 850, 2205, 2275], [890, 950, 2168, 2204],
+  [975, 1042, 2212, 2275], [1112, 1156, 2216, 2415], [1162, 1204, 2218, 2402], [1216, 1234, 2285, 2375],
+  [1238, 1284, 2290, 2385], [1330, 1392, 2300, 2550], [1396, 1418, 2315, 2390],
+], 880);
+steam({ left: 622, top: 2496, width: 54, height: 92 }, [[2496, 642], [2518, 652], [2530, 641], [2544, 638], [2560, 656], [2570, 657], [2584, 648], [2596, 650]]);
+lanterns({ left: 132, top: 1512, width: 184, height: 194 }, [
+  { cx: 171, cy: 1584, rx: 37, ry: 68 },
+  { cx: 277, cy: 1638, rx: 36, ry: 64 },
+]);
+stars("starsTall", { left: 560, top: 280, width: 840, height: 760 }, 2 * N);
+windows({ left: 670, top: 1840, width: 440, height: 145 }, [
+  [1050, 1845, 28, 105], [1080, 1848, 22, 92], [985, 1855, 13, 70], [1018, 1880, 26, 60], [903, 1910, 30, 60], [675, 1912, 42, 58],
+]);
+beacons({ left: 800, top: 1752, width: 300, height: 26 }, [[804, 1760, 11, 11], [1056, 1756, 10, 11], [1086, 1760, 10, 11]]);
+save("src/assets/generated/art-maps-tall.json");

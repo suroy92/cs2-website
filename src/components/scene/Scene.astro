@@ -1,0 +1,145 @@
+---
+/**
+ * Fixed background scene behind a page: the art and everything that moves in it.
+ * Purely decorative (aria-hidden). A page turns it on or off with Base's `scene`.
+ *
+ * There are two pictures of the scene, each covering its screens:
+ *  - wide: the moon in the middle, or, when that would cut off the sign, starting just left of it.
+ *  - tall (phones, portrait tablets): centered; where the top and bottom don't fit, the moon,
+ *    the sign and the samurai stay in view.
+ *
+ * The site's name hangs from the roof as a wooden sign (scripts/make-sign.mjs).
+ * It lives here, not in Intro.astro, so it stays on its roof while the page scrolls.
+ *
+ * The art belongs to the first screen: past it, a plain night sky covers it
+ * once the intro has mostly scrolled away.
+ *
+ * What the parts (LivingArt, Wisps, Petals) get from here:
+ *  - --px, --art-left, --art-top: one art pixel on screen, and where the art's
+ *    top left corner is, so they can place things in art pixels.
+ *  - .is-showing / .is-covered on the scene: whether the art can be seen.
+ *    Neither is set until that is known.
+ */
+import { getSceneImages } from "./images";
+import { TALL, NARROW_LEFT, SIGN_BOX } from "../../lib/art.mjs";
+import LivingArt from "./LivingArt.astro";
+import Wisps from "./Wisps.astro";
+import Petals from "./Petals.astro";
+import wideMaps from "../../assets/generated/art-maps.json";
+import tallMaps from "../../assets/generated/art-maps-tall.json";
+import wideSign from "../../assets/sign.png";
+import tallSign from "../../assets/sign-tall.png";
+
+const { wide, tall, width, height } = await getSceneImages();
+/** The size of a picture that every art-pixel position in here was measured on, and where its sign is. */
+const measures = (name: "wide" | "tall", [w, h]: number[]) =>
+  Object.entries({ w, h, "sign-x": SIGN_BOX[name].left, "sign-y": SIGN_BOX[name].top, "sign-w": SIGN_BOX[name].width })
+    .map(([key, value]) => `--${name}-${key}:${value}`);
+const vars = [...measures("wide", wideMaps.art), ...measures("tall", tallMaps.art), `--narrow-left:${NARROW_LEFT}`].join(";");
+---
+
+<div class="bg" aria-hidden="true" data-scene style={vars}>
+  <picture>
+    <source media={TALL} type="image/avif" srcset={tall.avif} sizes={tall.sizes} />
+    <source media={TALL} type="image/webp" srcset={tall.webp} sizes={tall.sizes} />
+    <source media={TALL} srcset={tall.jpg} />
+    <source type="image/avif" srcset={wide.avif} sizes={wide.sizes} />
+    <source type="image/webp" srcset={wide.webp} sizes={wide.sizes} />
+    <img class="bg__art" src={wide.jpg} alt="" width={width} height={height} decoding="async" fetchpriority="high" />
+  </picture>
+  <LivingArt />
+  <Wisps />
+  <picture>
+    <source media={TALL} srcset={tallSign.src} width={tallSign.width} height={tallSign.height} />
+    <img class="bg__sign" src={wideSign.src} alt="" width={wideSign.width} height={wideSign.height} />
+  </picture>
+  <div class="bg__shade"></div>
+  <div class="bg__veil"></div>
+  <Petals />
+</div>
+
+<style>
+  .bg {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 100vh;
+    height: 100lvh; /* the art keeps its size when a phone's address bar slides away */
+    z-index: -1;
+    container-type: size; /* cqw / cqh below are measured against it */
+    overflow: hidden;
+    background: var(--bg-deep);
+    pointer-events: none;
+    --aw: var(--wide-w);
+    --ah: var(--wide-h);
+    --sign-x: var(--wide-sign-x);
+    --sign-y: var(--wide-sign-y);
+    --sign-w: var(--wide-sign-w);
+    /* one art pixel on screen (the art covers the screen), and where the art's top left corner is */
+    --px: max(100cqw / var(--aw), 100cqh / var(--ah));
+    --art-left: calc(-1 * min(var(--aw) / 2 * var(--px) - 50cqw, var(--narrow-left) * var(--px)));
+    --art-top: calc((100cqh - var(--ah) * var(--px)) * 0.45);
+  }
+  .bg img { display: block; }
+  .bg__art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--art-left) var(--art-top);
+  }
+  @media (max-aspect-ratio: 4/5) {
+    .bg {
+      --aw: var(--tall-w);
+      --ah: var(--tall-h);
+      --sign-x: var(--tall-sign-x);
+      --sign-y: var(--tall-sign-y);
+      --sign-w: var(--tall-sign-w);
+      --art-left: calc((100cqw - var(--aw) * var(--px)) / 2);
+      --art-top: calc((100cqh - var(--ah) * var(--px)) * 0.59);
+    }
+  }
+  .bg__sign {
+    position: absolute;
+    left: calc(var(--art-left) + var(--sign-x) * var(--px));
+    top: calc(var(--art-top) + var(--sign-y) * var(--px));
+    width: calc(var(--sign-w) * var(--px));
+    height: auto;
+  }
+  /* on narrower screens the menu sits on the blossoms: darken them behind it */
+  .bg__shade { display: none; }
+  @media (max-aspect-ratio: 1/1) {
+    .bg__shade {
+      display: block;
+      position: absolute;
+      inset: 0 0 auto;
+      height: calc(var(--nav-h) * 1.75);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--bg-deep) 82%, transparent) 35%, transparent);
+    }
+  }
+
+  /* ---------- Night sky over the art ---------- */
+  .bg__veil {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, var(--bg-deep), var(--bg-indigo));
+    opacity: 0;
+    transition: opacity 700ms var(--ease);
+  }
+  .bg.is-covered .bg__veil { opacity: 1; }
+</style>
+
+<script>
+  // Night sky once the intro has mostly scrolled away.
+  const scene = document.querySelector("[data-scene]");
+  const intro = document.querySelector("[data-intro]");
+  const cover = (covered: boolean) => {
+    scene?.classList.toggle("is-covered", covered);
+    scene?.classList.toggle("is-showing", !covered);
+  };
+  if (intro) {
+    new IntersectionObserver(([en]) => cover(en.intersectionRatio < 0.55), { threshold: [0, 0.55, 1] }).observe(intro);
+  } else {
+    cover(true);
+  }
+</script>

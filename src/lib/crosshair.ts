@@ -1,6 +1,5 @@
 /**
- * Crosshair geometry, shared by the Settings preview (CrosshairPreview.astro)
- * and the sens tester (pages/sens.astro). Values are literal pixels:
+ * Crosshair geometry, drawn by components/Crosshair.astro. Values are literal pixels:
  *   thickness → arm width
  *   length    → arm length
  *   gap       → empty space between each arm and the center
@@ -23,14 +22,22 @@ export interface CrosshairLook {
   tStyle: boolean;
 }
 
-export interface Rect {
+/** "#RRGGBB" (the # is optional) → [r, g, b] 0–255, or null if it isn't one. */
+export function hexToRgb(hex: string): [number, number, number] | null {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!match) return null;
+  const n = parseInt(match[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+interface Rect {
   x: number;
   y: number;
   w: number;
   h: number;
 }
 
-export interface CrosshairGeometry {
+interface CrosshairGeometry {
   /** side of the square viewBox: the crosshair's footprint plus a small margin, 1 unit = 1 pixel */
   size: number;
   /** the arms (and dot), in viewBox units */

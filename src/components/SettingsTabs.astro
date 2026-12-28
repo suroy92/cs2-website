@@ -8,7 +8,8 @@ import Button from "./Button.astro";
 import CrosshairPreview from "./CrosshairPreview.astro";
 import SectionHeading from "./SectionHeading.astro";
 import KeyValueList from "./KeyValueList.astro";
-import { siteBase, type Tab } from "../lib/content";
+import { siteBase } from "../lib/site";
+import type { Tab } from "../lib/content";
 import type { CrosshairLook } from "../lib/crosshair";
 
 interface Props {
@@ -138,7 +139,6 @@ const launchGroups = (s: string): string[] => {
       </div>
     </div>
   </div>
-  <slot />
 </section>
 
 <style>
@@ -319,6 +319,8 @@ const launchGroups = (s: string): string[] => {
 </style>
 
 <script>
+  import { toast } from "../lib/feedback";
+
   /* ---------- ARIA tabs ---------- */
   document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((root) => {
     const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
@@ -363,7 +365,7 @@ const launchGroups = (s: string): string[] => {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      (window as any).toast?.("autoexec.cfg downloaded");
+      toast("autoexec.cfg downloaded");
     });
   });
 </script>

@@ -16,16 +16,15 @@
  */
 import { getImage } from "astro:assets";
 import type { ImageMetadata } from "astro";
-import { crosshairGeometry, type CrosshairLook } from "../lib/crosshair";
+import Crosshair from "./Crosshair.astro";
+import type { CrosshairLook } from "../lib/crosshair";
+import { CROSSHAIR_ZOOM as ZOOM } from "../lib/art.mjs";
 
 interface Props {
   look: CrosshairLook;
 }
 const { look } = Astro.props;
 
-// The SVG is rendered at size × size screen pixels, i.e. 1 unit = 1 pixel (see lib/crosshair.ts).
-const { size: V, rects, outline: ot, opacity: fillOpacity } = crosshairGeometry(look);
-const ZOOM = 4; // keep in sync with ZOOM in scripts/prepare-images.mjs
 const label = `Crosshair preview: ${look.tStyle ? "T-shaped" : "cross"}, ${look.color} color, length ${look.length}, gap ${look.gap}, thickness ${look.thickness}${look.dot ? ", with center dot" : ""}${look.outline ? ", with outline" : ""}.`;
 
 /* ---------- Map backgrounds ---------- */
@@ -65,7 +64,6 @@ const maps = (
         full: full.src,
         thumb: thumb.src,
         w: img.width,
-        h: img.height,
       };
     }),
   )
@@ -74,29 +72,21 @@ const maps = (
 // shows immediately. With no images in the folder, the stage stays plain dark.
 const first = maps[0];
 const hasAction = Astro.slots.has("action");
-const firstStyle = first ? `--map:url("${first.full}");--map-w:${first.w};--map-h:${first.h};--close:url("${first.zoom}");--close-w:${first.zoomW}` : undefined;
+const firstStyle = first ? `--map:url("${first.full}");--map-w:${first.w};--close:url("${first.zoom}");--close-w:${first.zoomW}` : undefined;
 ---
 
 <figure class="xh" data-xh data-bg={first ? "map" : "dark"}>
   <div class="xh__stage" style={firstStyle}>
     {[1, ZOOM].map((scale) => (
       <div class:list={["xh__pane", { "xh__pane--zoom": scale > 1 }]}>
-        <svg
+        <Crosshair
           class="xh__svg"
-          viewBox={`0 0 ${V} ${V}`}
-          width={V * scale}
-          height={V * scale}
-          data-px={V * scale}
+          look={look}
+          scale={scale}
           role={scale === 1 ? "img" : undefined}
           aria-label={scale === 1 ? label : undefined}
           aria-hidden={scale === 1 ? undefined : "true"}
-          shape-rendering="crispEdges"
-        >
-          {ot > 0 && rects.map((r) => (
-            <rect x={r.x - ot} y={r.y - ot} width={r.w + ot * 2} height={r.h + ot * 2} fill="#000" fill-opacity={fillOpacity} />
-          ))}
-          {rects.map((r) => <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={look.color} fill-opacity={fillOpacity} />)}
-        </svg>
+        />
         <span class="xh__scale techno" aria-hidden="true">{scale === 1 ? "Actual size" : `${scale}× zoom`}</span>
       </div>
     ))}
@@ -114,7 +104,6 @@ const firstStyle = first ? `--map:url("${first.full}");--map-w:${first.w};--map-
           data-zoom={m.zoom}
           data-zoom-w={m.zoomW}
           data-w={m.w}
-          data-h={m.h}
           aria-pressed={i === 0 ? "true" : "false"}
         >
           <img src={m.thumb} alt="" width="28" height="28" loading="lazy" decoding="async" />
@@ -246,7 +235,6 @@ const firstStyle = first ? `--map:url("${first.full}");--map-w:${first.w};--map-
           stage.style.setProperty("--map-w", b.dataset.w!);
           stage.style.setProperty("--close", `url("${b.dataset.zoom}")`);
           stage.style.setProperty("--close-w", b.dataset.zoomW!);
-          stage.style.setProperty("--map-h", b.dataset.h!);
         }
         fig.dataset.bg = b.dataset.sw;
         btns.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));

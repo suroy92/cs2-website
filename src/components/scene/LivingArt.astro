@@ -1,35 +1,47 @@
 ---
 /**
- * The moving parts of the desktop background art, by color cycling.
+ * The moving parts of the background art, by color cycling.
  * A small canvas sits exactly over each part. Its pixels never move: each one
  * holds a palette slot (scripts/make-art-maps.mjs), and only the colors behind
  * the slots change. Colors are see-through, so the art's own shading stays.
  *
- * Runs only while the art is on show: not on tall screens (phone art), not once
+ * The wide and the tall art each have their own maps and canvases; only the
+ * picture on show has its maps downloaded and its canvases drawn.
+ *
+ * Runs only while the art is on show, and only the parts that are on screen: not once
  * the night sky covers the art, not in a hidden tab, and not under
  * prefers-reduced-motion. In all those cases the still art is what you see.
  */
-import maps from "../assets/generated/art-maps.json";
+import { TALL } from "../../lib/art.mjs";
+import wide from "../../assets/generated/art-maps.json";
+import tall from "../../assets/generated/art-maps-tall.json";
 ---
 
-<div class="living" data-living style={`--aw:${maps.art[0]};--ah:${maps.art[1]}`}>
-  {Object.entries(maps.layers).map(([name, m]) => (
-    <canvas data-layer={name} width={m.width} height={m.height} style={`--x:${m.left};--y:${m.top};--w:${m.width};--h:${m.height}`}></canvas>
+<div class="living" data-living data-tall={TALL}>
+  {Object.entries({ wide, tall }).map(([art, { layers }]) => (
+    <div class={art} data-art={art}>
+      {Object.entries(layers).map(([name, m]) => (
+        <canvas data-layer={name} width={m.width} height={m.height} style={`--x:${m.left};--y:${m.top};--w:${m.width};--h:${m.height}`}></canvas>
+      ))}
+    </div>
   ))}
 </div>
 
 <style>
   .living {
-    /* one art pixel on screen, as object-fit: cover scales it (.bg is the size container) */
-    --px: max(100cqw / var(--aw), 100cqh / var(--ah));
     position: absolute;
-    /* --art-x, --art-y: from Background.astro */
-    left: calc((100cqw - var(--aw) * var(--px)) * var(--art-x));
-    top: calc((100cqh - var(--ah) * var(--px)) * var(--art-y));
+    /* --art-left, --art-top, --px: from Scene.astro */
+    left: var(--art-left);
+    top: var(--art-top);
     opacity: 0;
     transition: opacity 600ms var(--ease);
   }
   .living.is-on { opacity: 1; }
+  .tall { display: none; }
+  @media (max-aspect-ratio: 4/5) {
+    .wide { display: none; }
+    .tall { display: block; }
+  }
   canvas {
     position: absolute;
     left: calc(var(--x) * var(--px));
@@ -37,9 +49,6 @@ import maps from "../assets/generated/art-maps.json";
     width: calc(var(--w) * var(--px));
     height: calc(var(--h) * var(--px));
     max-width: none;
-  }
-  @media (max-aspect-ratio: 4/5) {
-    .living { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
     .living { display: none; }
@@ -129,6 +138,7 @@ import maps from "../assets/generated/art-maps.json";
 
   const SKY_TOP: RGB = [8, 17, 46];
   const SKY_LOW: RGB = [9, 21, 57];
+  const SKY_TALL: RGB = [1, 9, 42];
 
   /* One list per layer, one entry per ramp. Colors are picked to match the art. */
   const LAYERS: Record<string, Color[]> = {
@@ -146,16 +156,32 @@ import maps from "../assets/generated/art-maps.json";
     star: [twinkle([5, 13, 38], 11, 7)],
     starsRight: [starlight(SKY_TOP, SKY_LOW, 0), starlight(SKY_LOW, SKY_LOW, 100)],
     starsLeft: [starlight(SKY_TOP, SKY_LOW, 200)],
+    starsTall: [starlight(SKY_TALL, SKY_TALL, 0), starlight(SKY_TALL, SKY_TALL, 100)],
     windows: [window_(300), window_(400)],
     beacons: [beacon],
   };
 
   const root = document.querySelector<HTMLElement>("[data-living]");
-  if (root) {
+  const scene = root?.closest("[data-scene]");
+  if (root && scene) {
     const still = matchMedia("(prefers-reduced-motion: reduce)");
-    const tall = matchMedia("(max-aspect-ratio: 4/5)");
-    let draws: (() => void)[] | undefined;
-    let loading = false;
+    const tall = matchMedia(root.dataset.tall!);
+    /** Per picture: downloads its maps. */
+    const MAPS = {
+      wide: () => import("../../assets/generated/art-maps.json"),
+      tall: () => import("../../assets/generated/art-maps-tall.json"),
+    };
+    type Draw = { canvas: HTMLCanvasElement; draw: () => void };
+    const draws: { wide?: Draw[]; tall?: Draw[] } = {};
+    /** The parts on screen: a screen can show only a slice of the art, and one picture is always hidden. */
+    let visible: (() => void)[] = [];
+    const findVisible = () => {
+      visible = [...(draws.wide ?? []), ...(draws.tall ?? [])].filter(({ canvas }) => {
+        const box = canvas.getBoundingClientRect();
+        return box.width > 0 && box.right > 0 && box.left < innerWidth && box.bottom > 0 && box.top < innerHeight;
+      }).map(({ draw }) => draw);
+    };
+    const loading = new Set<string>();
     let timer = 0;
     let tick = 0;
 
@@ -186,22 +212,27 @@ import maps from "../assets/generated/art-maps.json";
     };
 
     const step = () => {
-      for (const draw of draws!) draw();
+      for (const draw of visible) draw();
       tick++;
     };
-    const shown = () => !still.matches && !tall.matches && !document.hidden && !document.body.classList.contains("is-reading");
+    const shown = () => !still.matches && !document.hidden && scene.classList.contains("is-showing");
     const update = async () => {
       if (!shown()) {
         clearInterval(timer);
         timer = 0;
         return;
       }
-      if (!draws) {
-        if (loading) return;
-        loading = true;
-        // only screens that show the desktop art download the maps
-        const { layers } = (await import("../assets/generated/art-maps.json")).default;
-        draws = Object.entries(layers).map(([name, map]) => prepare(root.querySelector(`[data-layer="${name}"]`)!, map));
+      const art = tall.matches ? "tall" : "wide";
+      if (!draws[art]) {
+        if (loading.has(art)) return;
+        loading.add(art);
+        // downloaded only once the art moves
+        const layers: Record<string, { slots: string }> = (await MAPS[art]()).default.layers;
+        draws[art] = Object.entries(layers).map(([name, map]) => {
+          const canvas = root.querySelector<HTMLCanvasElement>(`[data-art="${art}"] [data-layer="${name}"]`)!;
+          return { canvas, draw: prepare(canvas, map) };
+        });
+        findVisible();
       }
       if (timer || !shown()) return;
       step();
@@ -211,8 +242,9 @@ import maps from "../assets/generated/art-maps.json";
 
     still.addEventListener("change", update);
     tall.addEventListener("change", update);
+    addEventListener("resize", findVisible);
     document.addEventListener("visibilitychange", update);
-    new MutationObserver(update).observe(document.body, { attributeFilter: ["class"] });
+    new MutationObserver(update).observe(scene, { attributeFilter: ["class"] });
     update();
   }
 </script>

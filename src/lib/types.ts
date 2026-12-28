@@ -17,12 +17,12 @@ export type LinkKey =
 
 export interface Profile {
   handle: string;
-  /** the end of the handle drawn in red in the wordmark (nav, first screen, footer), e.g. "1x" */
+  /** the end of the handle drawn in red in the wordmark (nav, footer), e.g. "1x" */
   handleAccent?: string;
   displayName: string;
-  /** the line under the wordmark on the first screen */
+  /** the start of the page description; on the first screen for screen readers only */
   tagline: string;
-  /** the plain line on the first screen that says what the site offers */
+  /** says what the site offers; on the first screen for screen readers only */
   intro?: string;
   /** the line under the Settings heading */
   settingsLede?: string;

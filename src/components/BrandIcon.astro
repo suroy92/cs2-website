@@ -12,9 +12,8 @@ import type { LinkKey } from "../lib/types";
 interface Props {
   kind: LinkKey;
   size?: number;
-  class?: string;
 }
-const { kind, size = 26, class: cls } = Astro.props;
+const { kind, size = 26 } = Astro.props;
 
 const PATHS: Partial<Record<LinkKey, string>> = {
   facebook: "M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z",
@@ -31,14 +30,14 @@ const PATHS: Partial<Record<LinkKey, string>> = {
 
 {
   kind === "csstats" ? (
-    <svg class={cls} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <text x="11.6" y="18.6" text-anchor="middle" fill="currentColor" font-family="'Barlow Condensed', sans-serif" font-style="italic" font-weight="800" font-size="19" letter-spacing="-0.4">CS</text>
     </svg>
   ) : PATHS[kind] ? (
-    <svg class={cls} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
       <path d={PATHS[kind]} />
     </svg>
   ) : (
-    <Icon name="external" size={size} class={cls} />
+    <Icon name="external" size={size} />
   )
 }

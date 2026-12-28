@@ -1,36 +1,34 @@
 ---
 /**
  * Base document: <head> meta (SEO / Open Graph / Twitter), fonts,
- * background preloads, the fixed background scene, petals, and the toast region.
+ * the background scene (unless the page turns it off), and the toast region.
  */
-import "@fontsource/barlow-condensed/800-italic.css";
-import "@fontsource/inter/400.css";
-import "@fontsource/inter/500.css";
-import "@fontsource/inter/600.css";
+import "@fontsource/barlow-condensed/latin-800-italic.css";
+import "@fontsource/inter/latin-400.css";
+import "@fontsource/inter/latin-500.css";
+import "@fontsource/inter/latin-600.css";
 import "../styles/global.css";
 
-import Petals from "../components/Petals.astro";
-import Background from "../components/Background.astro";
-import { getBackground, TALL, WIDE, BG_SIZES } from "../lib/background";
-import { profile, tagline, links, siteBase } from "../lib/content";
+import Scene from "../components/scene/Scene.astro";
+import ScenePreload from "../components/scene/ScenePreload.astro";
+import { profile, tagline, links, siteBase } from "../lib/site";
 import { getImage } from "astro:assets";
 
 interface Props {
   title?: string;
   description?: string;
-  /** drifting sakura petals (off for the full-window sens tester) */
-  petals?: boolean;
+  /** the background scene (off for the sens tester, which fills the window) */
+  scene?: boolean;
 }
 
 const {
   title = `${profile.handle} — CS2 settings, gear & videos`,
   description = `${tagline ? `${tagline}. ` : ""}${profile.handle}'s Counter-Strike 2 settings, crosshair, viewmodel, gear, rig, and videos.`,
-  petals = true,
+  scene = true,
 } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL(`${siteBase}og.jpg`, Astro.site).href;
-const bg = await getBackground();
 // avatar for search engines' profile data: an absolute URL (a 512 px JPEG when it's a local image)
 const avatarUrl =
   typeof profile.avatar === "string"
@@ -52,10 +50,7 @@ const avatarUrl =
     <link rel="icon" href={`${siteBase}favicon.svg`} type="image/svg+xml" />
     <link rel="apple-touch-icon" href={`${siteBase}apple-touch-icon.png`} />
 
-    <!-- Background art: preload exactly what <Background> will pick, per screen shape -->
-    <link rel="preload" as="image" type="image/avif" media={WIDE} imagesrcset={bg.desktop.avif} imagesizes={BG_SIZES} fetchpriority="high" />
-    <link rel="preload" as="image" type="image/avif" media={TALL} imagesrcset={bg.phoneTop.avif} imagesizes={BG_SIZES} fetchpriority="high" />
-    <link rel="preload" as="image" type="image/avif" media={TALL} imagesrcset={bg.phoneBottom.avif} imagesizes={BG_SIZES} />
+    {scene && <ScenePreload />}
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -89,46 +84,15 @@ const avatarUrl =
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <Background />
-    {petals && <Petals />}
+    {scene && <Scene />}
     <slot />
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script>
-      // Tiny global toast helper used by copy buttons.
-      const el = document.getElementById("toast");
-      let t: number | undefined;
-      (window as any).toast = (msg: string) => {
-        if (!el) return;
-        el.textContent = msg;
-        el.classList.add("is-visible");
-        clearTimeout(t);
-        t = window.setTimeout(() => el.classList.remove("is-visible"), 2200);
-      };
+      import { copyText } from "../lib/feedback";
 
-      /* ---------- Copy to clipboard ---------- */
-      async function copy(text: string) {
-        try {
-          await navigator.clipboard.writeText(text);
-          return true;
-        } catch {
-          // Fallback for non-secure contexts
-          const ta = document.createElement("textarea");
-          ta.value = text;
-          ta.setAttribute("readonly", "");
-          ta.style.cssText = "position:fixed;opacity:0";
-          document.body.appendChild(ta);
-          ta.select();
-          const ok = document.execCommand("copy");
-          ta.remove();
-          return ok;
-        }
-      }
       document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          const ok = await copy(btn.dataset.copy!);
-          (window as any).toast?.(ok ? btn.dataset.copyMsg || "Copied" : "Couldn't copy — select it manually");
-        });
+        btn.addEventListener("click", () => copyText(btn.dataset.copy!, btn.dataset.copyMsg));
       });
     </script>
   </body>

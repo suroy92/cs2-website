@@ -1,17 +1,9 @@
 ---
 /**
- * Intro — first screen. The background scene is behind the whole site.
- *
- * Wide screens: the art is the intro. The name hangs in it as a wooden sign
- * (Background.astro), so the text here is for screen readers and search only,
- * and all that shows is the scroll cue.
- *
- * Tall screens (phones): the wordmark (HTML, echoing the original logo: heavy
- * italic cream type, red "1x", speed-line streaks), the tagline, a plain line
- * that says what's here and the main actions, in the calm middle of the art.
+ * Intro — first screen. The background scene is the intro: the name hangs in it
+ * as a wooden sign (scene/Scene.astro), on every screen. So the words here are
+ * for screen readers and search only, and all that shows is the scroll cue.
  */
-import Icon from "./Icon.astro";
-
 interface Props {
   /** null: no tagline line */
   tagline: string | null;
@@ -19,44 +11,17 @@ interface Props {
   wordmark: { head: string; tail: string };
   /** the plain "what's here" line; none when null */
   line: string | null;
-  /** null: no copy button */
-  crosshairCode: string | null;
-  /** the sens tester page */
-  sensHref: string;
   /** where the scroll cue leads (the next page); no cue without one */
   next?: string;
 }
-const { tagline, wordmark, line, crosshairCode, sensHref, next } = Astro.props;
+const { tagline, wordmark, line, next } = Astro.props;
 ---
 
 <section class="intro" id="top" data-intro aria-labelledby="intro-title">
-  <div class="intro__inner container">
-    <h1 id="intro-title" class="wm">
-      <span class="wm__text"><span class="wm__head">{wordmark.head}</span><span class="wm__tail">{wordmark.tail}</span></span>
-      <span class="sr-only"> — Counter-Strike 2 settings, gear and videos</span>
-    </h1>
-
-    {tagline && (
-      <p class="intro__tagline">{tagline}</p>
-    )}
-
-    {line && <p class="intro__line">{line}</p>}
-
-    <div class="intro__actions">
-      {crosshairCode && (
-        <button class="btn btn--primary" type="button" data-copy={crosshairCode} data-copy-msg="Crosshair code copied">
-          <Icon name="copy" size={18} />Copy crosshair code
-        </button>
-      )}
-      <a class="btn btn--outline intro__sens" href={sensHref}>
-        <Icon name="mouse" size={18} />Try the sens tester
-      </a>
-      {next && (
-        <a class="btn btn--outline intro__settings" href={next}>
-          <Icon name="crosshair" size={18} />See all settings
-        </a>
-      )}
-    </div>
+  <div class="sr-only">
+    <h1 id="intro-title">{wordmark.head}{wordmark.tail} — Counter-Strike 2 settings, gear and videos</h1>
+    {tagline && <p>{tagline}</p>}
+    {line && <p>{line}</p>}
   </div>
 
   {next && (
@@ -72,96 +37,6 @@ const { tagline, wordmark, line, crosshairCode, sensHref, next } = Astro.props;
     position: relative;
     min-height: 100vh;
     min-height: 100svh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    /* sit a little above true center: the calm sky band is above the horizon */
-    padding: var(--nav-h) 0 18svh;
-  }
-  .intro__inner {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 20px;
-  }
-
-  /* ---------- Wordmark ---------- */
-  .wm {
-    margin: 0;
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-style: italic;
-    line-height: 0.9;
-    font-size: clamp(4rem, 17vw, 9.5rem);
-    letter-spacing: 0.01em;
-  }
-  .wm__text {
-    position: relative;
-    display: inline-block;
-    padding-inline: 0.06em 0.1em; /* room for the italic overhang */
-  }
-  .wm__head {
-    color: var(--cream);
-    text-shadow:
-      -0.025em 0 0 rgba(232, 38, 59, 0.45),
-      0.02em 0 0 color-mix(in srgb, var(--violet) 45%, transparent),
-      0 0.05em 0.35em color-mix(in srgb, var(--bg-deep) 75%, transparent);
-  }
-  .wm__tail {
-    color: var(--moon-red);
-    text-shadow:
-      0 0 0.25em rgba(232, 38, 59, 0.55),
-      0 0.05em 0.35em color-mix(in srgb, var(--bg-deep) 75%, transparent);
-  }
-  /* Speed-line streaks on both sides, like the original logo */
-  .wm__text::before,
-  .wm__text::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 0.7em;
-    background:
-      linear-gradient(90deg, transparent, color-mix(in srgb, var(--cream) 85%, transparent)) 0 34% / 100% 0.045em no-repeat,
-      linear-gradient(90deg, transparent, rgba(232, 38, 59, 0.9)) 100% 56% / 65% 0.03em no-repeat,
-      linear-gradient(90deg, transparent, color-mix(in srgb, var(--cream) 45%, transparent)) 100% 74% / 40% 0.03em no-repeat;
-    pointer-events: none;
-  }
-  .wm__text::before { right: 100%; }
-  .wm__text::after { left: 100%; transform: scaleX(-1); }
-
-  /* ---------- Tagline ---------- */
-  .intro__tagline {
-    margin-top: -4px;
-    font-size: clamp(1rem, 1.3vw, 1.125rem);
-    font-weight: 500;
-    color: var(--lilac);
-    text-wrap: balance;
-    text-shadow: 0 1px 12px color-mix(in srgb, var(--bg-deep) 90%, transparent);
-  }
-
-  /* ---------- What's here + actions ---------- */
-  .intro__line {
-    max-width: min(46ch, 100%);
-    font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
-    line-height: 1.45;
-    color: var(--text);
-    text-wrap: balance;
-    text-shadow: 0 1px 14px color-mix(in srgb, var(--bg-deep) 90%, transparent);
-  }
-  .intro__actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 12px;
-    margin-top: 4px;
-  }
-  /* the tester needs a mouse: touch screens get a link to the settings instead */
-  .intro__settings { display: none; }
-  @media (hover: none) and (pointer: coarse) {
-    .intro__sens { display: none; }
-    .intro__settings { display: inline-flex; }
   }
 
   /* ---------- Scroll cue ---------- */
@@ -207,27 +82,12 @@ const { tagline, wordmark, line, crosshairCode, sensHref, next } = Astro.props;
     100% { transform: translateY(0); opacity: 0; }
   }
 
-  /* Wide screens: the sign in the art carries the name; keep the words for screen readers */
-  @media (min-aspect-ratio: 4001/5000) {
-    .intro__inner {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      overflow: hidden;
-      clip-path: inset(50%);
-    }
-    .intro__actions { display: none; } /* both are in Settings, further down */
-  }
-
-  /* Tall screens: the calm band sits between the moon and the horizon */
-  @media (max-aspect-ratio: 4/5) {
-    .intro { padding-bottom: 14svh; }
-    .wm__text::before, .wm__text::after { width: 0.45em; }
+  /* tablets and shorter phones: on the bare rock beside the mask, not on top of the ramen */
+  @media (min-aspect-ratio: 1/2) and (max-aspect-ratio: 4/5) {
+    .intro__cue { left: 70%; }
   }
   /* Short landscape screens */
   @media (orientation: landscape) and (max-height: 520px) {
-    .intro { padding-bottom: 24px; }
     .intro__cue { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {

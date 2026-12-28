@@ -1,0 +1,10 @@
+---
+/** Preloads for <Scene>, for the page's <head>: exactly the art it will pick, per screen shape. */
+import { getSceneImages } from "./images";
+import { TALL, WIDE } from "../../lib/art.mjs";
+
+const { wide, tall } = await getSceneImages();
+---
+
+<link rel="preload" as="image" type="image/avif" media={WIDE} imagesrcset={wide.avif} imagesizes={wide.sizes} fetchpriority="high" />
+<link rel="preload" as="image" type="image/avif" media={TALL} imagesrcset={tall.avif} imagesizes={tall.sizes} fetchpriority="high" />

@@ -129,15 +129,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .btn--ghost:hover { border-color: var(--lilac); background: color-mix(in srgb, var(--violet) 12%, transparent); }
 .btn--sm { min-height: 36px; padding: 8px 12px; font-size: 0.875rem; }
 
-/* ---------- Chip ---------- */
-.chip {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-family: var(--font-value); font-weight: 600; font-size: 0.8125rem; line-height: 1.4; letter-spacing: 0.04em;
-  border: 1px solid currentColor;
-}
-
 /* ---------- Toast ---------- */
 .toast {
   position: fixed; left: 50%; bottom: 24px; z-index: 90;

@@ -1,23 +1,19 @@
 /**
- * CS2 video settings — read straight from src/data/cs2_video.txt
- * (a copy of Steam/userdata/<id>/730/local/cfg/cs2_video.txt) and
- * translated into the names and option labels shown in CS2's
+ * CS2 video settings — translates src/data/cs2_video.txt
+ * (a copy of Steam/userdata/<id>/730/local/cfg/cs2_video.txt)
+ * into the names and option labels shown in CS2's
  * Settings → Video menu, in the same order as the menu.
  *
  * To update: copy your current cs2_video.txt over src/data/cs2_video.txt.
  * Values the table doesn't recognise are hidden (and logged at build time)
  * rather than shown as raw numbers.
  */
-import raw from "../data/cs2_video.txt?raw";
-
 /** Minimal parser for Valve KeyValues: lines of  "key"  "value". */
 export function parseKeyValues(text: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const m of text.matchAll(/^\s*"([^"]+)"\s+"([^"]*)"\s*$/gm)) out[m[1]] = m[2];
   return out;
 }
-
-export const videoCfg = parseKeyValues(raw);
 
 type Cfg = Record<string, string>;
 const setting = (cfg: Cfg, key: string) => cfg[`setting.${key}`];
@@ -34,7 +30,7 @@ function pick(cfg: Cfg, key: string, options: Record<string, VideoValue>): Video
   return undefined;
 }
 
-export interface VideoSetting {
+interface VideoSetting {
   /** in-game label */
   label: string;
   /** menu group, as in CS2 */

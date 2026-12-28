@@ -28,6 +28,7 @@ import {
   Vector3,
   type Material,
 } from "three";
+import { deg, rad } from "./sens";
 
 export interface ViewmodelSettings {
   fov: number; // viewmodel_fov (horizontal degrees at 4:3, like CS2)
@@ -45,7 +46,7 @@ const FLASH_MS = 45;
 export function createViewmodel(s: ViewmodelSettings) {
   const scene = new Scene(); // no background: drawn over the room
   // CS2's viewmodel_fov is horizontal at 4:3 → vertical FOV, then Hor+ like the world camera
-  const vfov = (2 * Math.atan(Math.tan(((s.fov / 2) * Math.PI) / 180) * 0.75) * 180) / Math.PI;
+  const vfov = deg(2 * Math.atan(Math.tan(rad(s.fov / 2)) * 0.75));
   const camera = new PerspectiveCamera(vfov, 4 / 3, 0.5, 200);
 
   // ---- materials ----

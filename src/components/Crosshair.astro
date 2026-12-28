@@ -1,0 +1,25 @@
+---
+/**
+ * The crosshair as an SVG in which 1 unit = 1 game pixel, drawn at `scale` times its size.
+ * The one drawing used by the Settings preview and the sens tester; they only size and place it.
+ * data-px carries its side in pixels for their scripts. Other attributes go on the <svg>.
+ */
+import { crosshairGeometry, type CrosshairLook } from "../lib/crosshair";
+
+interface Props {
+  look: CrosshairLook;
+  scale?: number;
+  class?: string;
+  [attr: string]: unknown;
+}
+const { look, scale = 1, class: cls, ...rest } = Astro.props;
+const { size, rects, outline, opacity } = crosshairGeometry(look);
+const px = size * scale;
+---
+
+<svg class={cls} viewBox={`0 0 ${size} ${size}`} width={px} height={px} data-px={px} shape-rendering="crispEdges" {...rest}>
+  {outline > 0 && rects.map((r) => (
+    <rect x={r.x - outline} y={r.y - outline} width={r.w + outline * 2} height={r.h + outline * 2} fill="#000" fill-opacity={opacity} />
+  ))}
+  {rects.map((r) => <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={look.color} fill-opacity={opacity} />)}
+</svg>

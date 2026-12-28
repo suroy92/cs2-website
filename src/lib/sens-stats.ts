@@ -10,7 +10,7 @@ import { rad } from "./sens";
 export const fmt = (n: number, d = 2) =>
   Number.isFinite(n) ? n.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: 0 }) : "–";
 
-export const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 
 /** Small seeded PRNG, so A and B in a finder round get the identical target sequence. */
 export function mulberry32(seed: number) {
@@ -216,7 +216,7 @@ export interface FlickPoint {
  * it crosses 0 (flicks land on target). Only answers when higher sens really did
  * overshoot more, and the answer is inside the tested range.
  */
-export function flickMatch(pts: FlickPoint[]): number | null {
+export function flickMatch(pts: readonly FlickPoint[]): number | null {
   if (pts.length < 6) return null;
   const mx = avg(pts.map((p) => p.sens)), my = avg(pts.map((p) => p.over));
   let sxx = 0, sxy = 0;

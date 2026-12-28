@@ -22,7 +22,7 @@ export const deg = (r: number) => (r * 180) / Math.PI;
 export const VFOV = deg(2 * Math.atan(Math.tan(rad(45)) * (3 / 4)));
 
 /** Horizontal FOV CS2 shows for a given render aspect ratio (width / height). */
-export const hfovFor = (aspect: number) => deg(2 * Math.atan(Math.tan(rad(VFOV / 2)) * aspect));
+const hfovFor = (aspect: number) => deg(2 * Math.atan(Math.tan(rad(VFOV / 2)) * aspect));
 
 export const eDPI = (dpi: number, sens: number) => dpi * sens;
 export const degPerCount = (sens: number) => M_YAW * sens;
@@ -40,7 +40,7 @@ export const SCALING_BY_MODE: Record<ScalingMode, Scaling> = {
   Native: "native",
 };
 
-export interface ViewSetup {
+interface ViewSetup {
   gameW: number; // in-game resolution
   gameH: number;
   monW: number; // monitor resolution
@@ -48,7 +48,8 @@ export interface ViewSetup {
   scaling: Scaling;
 }
 
-export interface ViewModel {
+/** What ends up on the monitor. (Not the first-person gun: that is lib/viewmodel.ts.) */
+export interface ScreenView {
   /** aspect the 3D scene is rendered at */
   renderAspect: number;
   /** pixel size of the rendered image (what the GPU draws) */
@@ -64,7 +65,7 @@ export interface ViewModel {
   widthFraction: number;
 }
 
-export function viewModel(s: ViewSetup): ViewModel {
+export function screenView(s: ViewSetup): ScreenView {
   const monAspect = s.monW / s.monH;
   const native = s.scaling === "native";
   const renderAspect = native ? monAspect : s.gameW / s.gameH;

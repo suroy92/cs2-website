@@ -1,7 +1,7 @@
 ---
 /**
  * The whole site — a single page with anchor navigation.
- * Every section reads pre-filtered data from lib/content.ts, and a
+ * Every section reads pre-filtered data from lib/site.ts, and a
  * section with nothing to show is not rendered at all.
  */
 import Base from "../layouts/Base.astro";
@@ -30,8 +30,7 @@ import {
   linkColumns,
   youtubeUrl,
   navItems,
-  siteBase,
-} from "../lib/content";
+} from "../lib/site";
 
 const showSettings = tabs.length > 0;
 const showGear = gear.length > 0 || rig.length > 0;
@@ -46,8 +45,6 @@ const showVideos = videos.length > 0;
       tagline={tagline}
       wordmark={wordmark}
       line={introLine}
-      crosshairCode={crosshairCode}
-      sensHref={`${siteBase}sens`}
       next={navItems.find((i) => i.href.startsWith("#"))?.href}
     />
 
@@ -59,8 +56,7 @@ const showVideos = videos.length > 0;
         crosshair={crosshairLook}
         crosshairCode={crosshairCode}
         autoexec={getAutoexecBase64()}
-      >
-      </SettingsTabs>
+      />
     )}
 
     {showGear && (

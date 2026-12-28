@@ -1,10 +1,27 @@
+# Installed and built files
 node_modules/
 dist/
 .astro/
-.env
-.DS_Store
 .vercel
-.netlify
+*.tsbuildinfo
+
+# Secrets and personal settings
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Logs, system and editor files
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Made from the images in src/assets by scripts/prepare-images.mjs before dev, build and check.
+# (The art-maps are made by hand with scripts/make-art-maps.mjs, so they stay in the repo.)
+src/assets/generated/*
+!src/assets/generated/art-maps*.json
 
 # Source artwork kept locally only (not used by the site; contains third-party characters)
 design/*.png

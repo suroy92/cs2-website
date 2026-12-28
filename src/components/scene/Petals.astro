@@ -33,12 +33,11 @@ const petals = [
   .petals {
     position: fixed;
     inset: 0;
-    z-index: -1; /* above the background art (earlier in the page), behind everything else */
     pointer-events: none;
     overflow: hidden;
     transition: opacity 700ms var(--ease), visibility 700ms;
   }
-  :global(body.is-reading) .petals { opacity: 0; visibility: hidden; }
+  :global(.is-covered) .petals { opacity: 0; visibility: hidden; }
   .petal {
     position: absolute;
     top: -24px;

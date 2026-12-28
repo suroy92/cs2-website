@@ -21,9 +21,9 @@ export const profile: Profile = {
   handle: "metron1x",
   handleAccent: "1x", // the end of the handle drawn in red in the wordmark
   displayName: "♕ metron1x™",
-  // shown under the wordmark on the first screen (and the start of the page description)
+  // the start of the page description; on the first screen only screen readers get it
   tagline: "Programmer by day, clip farmer by night",
-  // the plain line on the first screen: what's on the site
+  // one plain line about the site, for screen readers and search engines
   intro: "Everything I play CS2 with, from crosshair to mousepad.",
   settingsLede: "Exactly what I run. Copy what you like.", // under the Settings heading
   avatar: avatarImg, // src/assets/avatar.png (resized + converted to AVIF/WebP at build time)

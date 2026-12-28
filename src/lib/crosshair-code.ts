@@ -18,11 +18,13 @@
  *   22     sniper scope dot scale
  * Sniper width isn't part of a share code.
  */
+import { hexToRgb } from "./crosshair";
+
 const ALPHABET = "ABCDEFGHJKLMNOPQRSTUVWXYZabcdefhijkmnopqrstuvwxyz23456789";
 const BYTES = 32;
 const DIGITS = 44;
 
-export interface CodeValues {
+interface CodeValues {
   style: number;
   length: number;
   thickness: number;
@@ -42,7 +44,7 @@ const inRange = (v: number, min: number, max: number) => Number.isInteger(v) && 
 
 /** The share code, or null when a value is one CS2 can't store (no wrong code is ever offered). */
 export function crosshairShareCode(x: CodeValues): string | null {
-  const rgb = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(x.color.trim())?.slice(1).map((h) => parseInt(h, 16));
+  const rgb = hexToRgb(x.color);
   if (
     !rgb ||
     !inRange(x.style, 0, 9) ||
