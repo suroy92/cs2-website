@@ -133,14 +133,18 @@ The art is a **fixed background behind the whole site**. A plain night sky fades
 Both are converted automatically to responsive AVIF/WebP and preloaded.
 
 ### Moving parts
-On wide screens, parts of the art move by **color cycling**: the waterfall, the city lights on the lake, the ramen steam, the lanterns and the two big stars. No pixel moves; each one has a slot in a small palette, and the palette changes. The animation stops when the art is covered, when the tab is hidden, and for visitors who turned animations off in their OS. Phones show the still art.
+On wide screens, parts of the art move by **color cycling**: the two waterfalls, the city lights on the lake, the ramen steam, the lanterns, the big star, about 20 of the small stars, some windows in the city and the warning lights on the towers. No pixel moves; each one has a slot in a small palette, and the palette changes. The animation stops when the art is covered, when the tab is hidden, and for visitors who turned animations off in their OS. Phones show the still art.
 
+- The thin clouds drifting across the moon are separate: [`src/components/Wisps.astro`](src/components/Wisps.astro). Unlike the rest, they really move.
 - Colors and speeds are in `LAYERS` in [`src/components/LivingArt.astro`](src/components/LivingArt.astro). Delete a line there *and* its `layer(...)` call in the script below to drop a part.
 - Which pixels move is decided by [`scripts/make-art-maps.mjs`](scripts/make-art-maps.mjs). Its coordinates fit the current desktop art, so after swapping that image, adjust them and run `node scripts/make-art-maps.mjs`.
 
+### The sign
+On wide screens the name hangs from the roof as a wooden sign, `src/assets/sign.png`. It's a picture, so it does **not** follow `handle` in `profile.ts`: to change it, edit the letters in [`scripts/make-sign.mjs`](scripts/make-sign.mjs) and run `node scripts/make-sign.mjs`. Phones show the text wordmark and buttons instead.
+
 ### Swapping the art
-1. Replace either PNG, keeping the same file name. Bigger is better: 2560×1440 (desktop) and 1440×2560 or taller (phone). The current files are 1672 px, which looks fine but slightly soft on high-DPI screens.
-2. Keep the **middle of each image calm**: dark sky, no text. Content sits there.
+1. Replace either PNG, keeping the same file name. Bigger is better: 2560×1440 (desktop) and 1440×2560 or taller (phone). The current desktop art is 2560×1440; the phone art is 941×1672, which looks fine but slightly soft on high-DPI screens.
+2. Keep the **middle of the phone image calm**: dark sky, no text. Content sits there. On wide screens the only text is the wooden sign hanging from the roof: if new art has no roof there, move `.bg__sign` in [`src/components/Background.astro`](src/components/Background.astro).
 3. Run `npm run dev` or `npm run build`. The phone slices regenerate automatically. If the new phone art puts the moon or horizon somewhere else, adjust `CUT_TOP` / `CUT_BOTTOM` in [`scripts/prepare-images.mjs`](scripts/prepare-images.mjs). Both cuts must land in plain sky.
 4. If the palette shifts, update [`src/styles/tokens.css`](src/styles/tokens.css).
 
@@ -203,10 +207,11 @@ src/
   layouts/Base.astro      ← <head>, SEO/OG tags, background, petals
   components/             ← Nav, Intro, Background, SettingsTabs, KeyValueList, CrosshairPreview,
                             GearList, VideoCard, Footer, BrandIcon, Button, SectionHeading,
-                            Petals, Icon
+                            Petals, Wisps, Icon
   pages/index.astro       ← assembles the home page
   pages/sens.astro        ← the sensitivity tester
 scripts/prepare-images.mjs ← phone slices, sky colors, crosshair close-ups, apple-touch-icon.png
+scripts/make-sign.mjs     ← the wooden name sign in the desktop art
 scripts/sync-cfg.mjs      ← copies autoexec.cfg and cs2_video.txt from Steam
 scripts/ensure-native.mjs ← Windows workaround (see below)
 design/                   ← OG template (+ original artwork, local only)

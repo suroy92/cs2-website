@@ -1,0 +1,125 @@
+---
+/**
+ * Thin clouds that drift slowly across the moon in the desktop background art.
+ * Drawn like the ones already painted there (lumpy and lopsided): blocks of 3 art pixels, purple,
+ * with pink tops, breaking up into dashes at the ends.
+ *
+ * To remove them, delete <Wisps /> from Background.astro and this file.
+ */
+type Span = [from: number, to: number]; // blocks, both ends included
+
+/** One list of spans per row. x, y: where it starts, in art pixels; travel: how far it goes. */
+const wisps: { x: number; y: number; travel: number; seconds: number; startAt: number; rows: Span[][] }[] = [
+  {
+    x: 900, y: 392, travel: 960, seconds: 190, startAt: 0.2,
+    rows: [
+      [[33, 41]],
+      [[31, 45], [62, 68]],
+      [[22, 27], [29, 47], [58, 71]],
+      [[20, 48], [54, 73]],
+      [[12, 16], [18, 50], [52, 78]],
+      [[8, 80]],
+      [[0, 3], [6, 84], [87, 90]],
+      [[10, 62]],
+      [[22, 44], [49, 58]],
+      [[19, 30], [34, 43]],
+      [[36, 42]],
+    ],
+  },
+  {
+    x: 940, y: 318, travel: 900, seconds: 230, startAt: 0.62,
+    rows: [
+      [[44, 50]],
+      [[25, 30], [42, 53]],
+      [[22, 33], [40, 56]],
+      [[18, 36], [38, 60]],
+      [[6, 63]],
+      [[0, 3], [10, 58], [66, 69]],
+      [[28, 50]],
+      [[34, 41], [45, 47]],
+    ],
+  },
+  {
+    x: 900, y: 466, travel: 900, seconds: 160, startAt: 0.95,
+    rows: [
+      [[12, 17]],
+      [[10, 22], [33, 37]],
+      [[4, 40]],
+      [[0, 1], [8, 30], [34, 47], [50, 51]],
+      [[15, 24]],
+    ],
+  },
+];
+
+const has = (row: Span[] | undefined, x: number) => !!row?.some(([a, b]) => x >= a && x <= b);
+/** Pink where nothing is above, but not on the thin streaks at the ends; darker underneath. */
+const blocks = (rows: Span[][]) => {
+  const widest = rows.reduce((best, r, i) => (Math.max(...r.map(([a, b]) => b - a)) > Math.max(...rows[best].map(([a, b]) => b - a)) ? i : best), 0);
+  return rows.flatMap((row, y) =>
+    row.flatMap(([from, to]) => {
+      const runs: { x: number; y: number; w: number; tone: string }[] = [];
+      for (let x = from; x <= to; x++) {
+        const tone = y < widest && !has(rows[y - 1], x) ? "lit" : y > widest ? "low" : "body";
+        const last = runs.at(-1);
+        if (last?.tone === tone) last.w++;
+        else runs.push({ x, y, w: 1, tone });
+      }
+      return runs;
+    }),
+  );
+};
+---
+
+<div class="wisps">
+  {wisps.map(({ x, y, travel, seconds, startAt, rows }) => {
+    const width = Math.max(...rows.flat().map(([, b]) => b)) + 1;
+    return (
+      <svg
+        viewBox={`0 0 ${width} ${rows.length}`}
+        style={`--x:${x};--y:${y};--w:${width * 3};--travel:${travel};animation-duration:${seconds}s;animation-delay:${-seconds * startAt}s`}
+      >
+        {blocks(rows).map((b) => <rect class={b.tone} x={b.x} y={b.y} width={b.w} height="1" />)}
+      </svg>
+    );
+  })}
+</div>
+
+<style>
+  .wisps {
+    /* one pixel of the 2560x1440 art on screen, as in LivingArt.astro */
+    --px: max(100cqw / 2560, 100cqh / 1440);
+    position: absolute;
+    left: calc((100cqw - 2560 * var(--px)) * var(--art-x));
+    top: calc((100cqh - 1440 * var(--px)) * var(--art-y));
+  }
+  svg {
+    position: absolute;
+    left: calc(var(--x) * var(--px));
+    top: calc(var(--y) * var(--px));
+    width: calc(var(--w) * var(--px));
+    height: auto;
+    max-width: none;
+    opacity: 0;
+    shape-rendering: crispEdges;
+    animation: drift linear infinite;
+    will-change: transform, opacity;
+  }
+  .body { fill: #7d4090; }
+  .low { fill: #69387f; }
+  .lit { fill: #c44c78; }
+  /* fades in left of the moon and out right of it; then clear sky for a while */
+  @keyframes drift {
+    0% { transform: translateX(0); opacity: 0; }
+    12% { opacity: 0.88; }
+    70% { opacity: 0.88; }
+    82%, 100% { transform: translateX(calc(var(--travel) * var(--px))); opacity: 0; }
+  }
+  /* the night sky covers the art: no need to move */
+  :global(body.is-reading) svg { animation-play-state: paused; }
+  @media (max-aspect-ratio: 4/5) {
+    .wisps { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wisps { display: none; }
+  }
+</style>

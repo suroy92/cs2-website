@@ -23,9 +23,9 @@ import maps from "../assets/generated/art-maps.json";
     /* one art pixel on screen, as object-fit: cover scales it (.bg is the size container) */
     --px: max(100cqw / var(--aw), 100cqh / var(--ah));
     position: absolute;
-    /* same 58% 45% as object-position in Background.astro */
-    left: calc((100cqw - var(--aw) * var(--px)) * 0.58);
-    top: calc((100cqh - var(--ah) * var(--px)) * 0.45);
+    /* --art-x, --art-y: from Background.astro */
+    left: calc((100cqw - var(--aw) * var(--px)) * var(--art-x));
+    top: calc((100cqh - var(--ah) * var(--px)) * var(--art-y));
     opacity: 0;
     transition: opacity 600ms var(--ease);
   }
@@ -91,20 +91,63 @@ import maps from "../assets/generated/art-maps.json";
     return [...sky, 255 * Math.min(1, Math.max(0, (slot - reach) / 3 + 1))];
   };
 
+  /** Same number (0-1) for the same input: gives every light its own rhythm. */
+  const hash = (n: number) => {
+    const s = Math.sin(n * 127.1 + 11.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  /** Eighths are plenty for a fade, and a canvas repaints only when a color changes. */
+  const eighths = (v: number) => Math.round(v * 8) / 8;
+
+  /** Small stars, one per slot: each dims into the sky for a moment every 6 to 15 seconds. */
+  const starlight = (top: RGB, bottom: RGB, seed: number): Color => (slot, tick) => {
+    const period = 6 + hash(slot + seed) * 9;
+    const t = (tick / 12 + hash(slot + seed + 50) * period) % period;
+    const dim = t < 1.6 ? Math.sin((t / 1.6) * Math.PI) : 0;
+    const [r, g, b] = top.map((c, ch) => c + ((bottom[ch] - c) * slot) / (N - 1));
+    return [r, g, b, 200 * eighths(dim)];
+  };
+
+  /** Windows, one per slot: lit most of the time, dark for a while once every 40 to 80 seconds. */
+  const window_ = (seed: number): Color => (slot, tick) => {
+    const period = 40 + hash(slot + seed) * 40;
+    const t = (tick / 12 + hash(slot + seed + 50) * period) % period;
+    return [20, 20, 70, t < period * 0.3 ? 215 : 0];
+  };
+
+  /** Warning lights on the towers: a slow pulse, each at its own pace. */
+  const beacon: Color = (slot, tick) => {
+    const level = 0.5 + 0.5 * Math.sin((tick / 12 / (3.6 + slot * 0.7)) * Math.PI * 2 + slot * 2);
+    return [25, 38, 100, 200 * eighths(level)];
+  };
+
+  const FALLS: Color[] = [
+    flow([[92, 84, 205], [108, 92, 216], [150, 116, 230], [226, 164, 245], [250, 214, 255]], 215),
+    flow([[70, 74, 188], [80, 90, 210], [100, 114, 230], [144, 154, 246], [208, 206, 255]], 215),
+    flow([[88, 108, 214], [104, 130, 230], [134, 164, 246], [176, 204, 255], [226, 236, 255]], 140, 2),
+  ];
+
+  const SKY_TOP: RGB = [8, 17, 46];
+  const SKY_LOW: RGB = [9, 21, 57];
+
   /* One list per layer, one entry per ramp. Colors are picked to match the art. */
   const LAYERS: Record<string, Color[]> = {
-    falls: [
-      flow([[92, 84, 205], [108, 92, 216], [150, 116, 230], [226, 164, 245], [250, 214, 255]], 215),
-      flow([[70, 74, 188], [80, 90, 210], [100, 114, 230], [144, 154, 246], [208, 206, 255]], 215),
-      flow([[88, 108, 214], [104, 130, 230], [134, 164, 246], [176, 204, 255], [226, 236, 255]], 140, 2),
-    ],
+    falls: FALLS,
+    fallsLow: FALLS,
     // streaks sink into the water color and light up again, once every 5 seconds or so
-    lake: [wave([32, 26, 98, 165], [255, 156, 116, 62], 4)],
+    lake: [
+      wave([32, 34, 104, 165], [255, 176, 116, 62], 4),
+      // lights on the pink water sink into pink instead
+      wave([236, 62, 140, 170], [255, 240, 190, 90], 4),
+    ],
     // thin and thick stretches rise from the bowl
     steam: [wave([24, 15, 36, 170], [236, 190, 232, 95], 2)],
     lanterns: [glow(0), glow(17)],
-    starLeft: [twinkle([6, 5, 32], 9, 6)],
-    starRight: [twinkle([14, 13, 57], 13, 8)],
+    star: [twinkle([5, 13, 38], 11, 7)],
+    starsRight: [starlight(SKY_TOP, SKY_LOW, 0), starlight(SKY_LOW, SKY_LOW, 100)],
+    starsLeft: [starlight(SKY_TOP, SKY_LOW, 200)],
+    windows: [window_(300), window_(400)],
+    beacons: [beacon],
   };
 
   const root = document.querySelector<HTMLElement>("[data-living]");
@@ -130,8 +173,13 @@ import maps from "../assets/generated/art-maps.json";
         pixels.push(p * 4);
         slots.push(slot - 1);
       }
+      const used = slots.reduce((most, s) => Math.max(most, s), 0) + 1;
+      let shown = "";
       return () => {
         const palette = ramps.flatMap((color) => Array.from({ length: N }, (_, s) => color(s, tick)));
+        const next = palette.slice(0, used).join();
+        if (next === shown) return; // nothing changed: leave the canvas alone
+        shown = next;
         for (let i = 0; i < pixels.length; i++) image.data.set(palette[slots[i]], pixels[i]);
         ctx.putImageData(image, 0, 0);
       };
