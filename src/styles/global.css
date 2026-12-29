@@ -45,6 +45,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   border-radius: 6px;
 }
 
+/* sections focused by a link to them (Base.astro) are not controls: no outline */
+section[tabindex="-1"]:focus,
+main[tabindex="-1"]:focus { outline: none; }
+
 .sr-only {
   position: absolute !important;
   width: 1px; height: 1px;

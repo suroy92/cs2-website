@@ -88,11 +88,59 @@ const avatarUrl =
     <slot />
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+    <!-- Arriving at a section: from another page (its name is in sessionStorage, see below) or a shared "/#gear" link.
+         Inline, so it happens before images load, and the address never keeps the "#…". -->
+    <script is:inline>
+      (() => {
+        let id = location.hash.slice(1);
+        try {
+          id = sessionStorage.getItem("go-to") || id;
+          sessionStorage.removeItem("go-to");
+        } catch {}
+        if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+        const section = id && document.getElementById(id);
+        if (!section) return;
+        section.scrollIntoView({ behavior: "instant" });
+        if (!section.hasAttribute("tabindex")) section.tabIndex = -1;
+        section.focus({ preventScroll: true });
+      })();
+    </script>
+
     <script>
       import { copyText } from "../lib/feedback";
 
       document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((btn) => {
         btn.addEventListener("click", () => copyText(btn.dataset.copy!, btn.dataset.copyMsg));
+      });
+
+      /* The address stays clean: links to a section scroll there without adding "#…".
+         On another page, they open that page's plain address and leave the section's name for the script above. */
+      document.addEventListener("click", (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        const link = (e.target as Element).closest<HTMLAnchorElement>("a[href*='#']");
+        if (!link || link.target || link.origin !== location.origin) return;
+        if (link.pathname !== location.pathname) {
+          try {
+            sessionStorage.setItem("go-to", link.hash.slice(1));
+          } catch {
+            return; // storage is blocked: a normal link, cleaned on arrival
+          }
+          e.preventDefault();
+          location.assign(link.pathname + link.search);
+          return;
+        }
+        const section = document.getElementById(link.hash.slice(1));
+        if (!section) return;
+        e.preventDefault();
+        section.scrollIntoView(); // smooth (global.css)
+        // like a normal "#" link: the Tab key goes on from here
+        if (!section.hasAttribute("tabindex")) section.tabIndex = -1;
+        section.focus({ preventScroll: true });
+      });
+
+      // a "#…" typed into the address: the browser scrolls there, then it goes
+      addEventListener("hashchange", () => {
+        if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
       });
     </script>
   </body>

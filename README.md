@@ -100,7 +100,7 @@ Uncomment or add `faceit`, `leetify`, `twitch`, `x` or `discord` under `links`. 
 The home page is one normally scrolling page: Home → Settings → Gear → Videos (once you add some), then the footer (copyright and a labelled logo link for every account in `profile.links`).
 
 - **Settings:** your sensitivity, DPI, eDPI and resolution are shown large above the tabs (unknown ones are left out). The Crosshair tab shows the crosshair at actual size and zoomed in, on the map you pick.
-- **Nav:** a fixed bar with Settings, Gear, Videos and the Sens tester (the tester link is hidden on touch screens, since it needs a mouse). The link for the section you're reading is underlined. Links like `/#gear` open at that section.
+- **Nav:** a fixed bar with Settings, Gear, Videos and the Sens tester (the tester link is hidden on touch screens, since it needs a mouse). The link for the section you're reading is underlined. Clicking a link never adds "#…" to the address. Links like `/#gear` still open at that section, and then the "#…" is removed.
 - **Scrolling:** one turn of the mouse wheel (or trackpad scroll) on the first screen glides to the next section (with animations turned off in the OS, the section fades in instead). After that the page scrolls normally. The code is in [`src/components/Intro.astro`](src/components/Intro.astro).
 - **Background:** the art fills the first screen, then gives way to a night sky with a faint trace of the art behind it. The button in the bottom right corner of the first screen pauses the motion, and the choice is remembered (see [The background scene](#the-background-scene)).
 
