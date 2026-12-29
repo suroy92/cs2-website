@@ -31,7 +31,7 @@ The site hides anything it doesn't know yet:
 - `mouse.todo: ["pollingRate"]` hides the fields named in it. Delete a name once you've confirmed the value.
 - `viewmodel.todo: true` hides the whole Viewmodel tab, and the sens tester places its pistol at CS2's default position instead of yours. Delete that line once the numbers are right.
 - A settings tab with nothing left in it disappears.
-- **eDPI** is calculated as `dpi × sensitivity`. It appears in the Mouse tab once both are known and neither is listed in `mouse.todo`.
+- **eDPI** is calculated as `dpi × sensitivity`. It appears in the big numbers above the tabs once both are known and neither is listed in `mouse.todo`.
 - If a crosshair value the preview needs is missing, the Crosshair tab still lists the rest but drops the preview.
 
 ### Update my settings
@@ -41,7 +41,7 @@ Change the values in `mouse`, `crosshair`, `viewmodel`, `video`, `launchOptions`
 mouse: { dpi: 1000, sensitivity: 0.9, ... }          // eDPI 900 now shows up
 crosshair: { length: 3, thickness: 1, gap: 2, ... }  // preview, table and crosshair code all follow
 launchOptions: "-novid -high +fps_max 0",             // Launch tab appears
-binds: [{ action: "Jump throw", key: "Mouse 4" }],    // Binds tab appears
+binds: [{ action: "Switch weapon hand", key: "Mouse 4" }],    // Binds tab appears
 ```
 
 **Your real config files.** `src/data/autoexec.cfg` is what the **Download autoexec.cfg** button serves, including your comments and binds. Only the values of its crosshair commands are filled in from `profile.ts`; everything else is byte for byte your file. `src/data/cs2_video.txt` feeds the Video tab. After changing settings in-game, refresh both with:
@@ -52,7 +52,7 @@ npm run sync-cfg   # copies them from your Steam folders, then commit & push
 
 The script is set up with this PC's Steam paths. If they change, override them with `CS2_AUTOEXEC` / `CS2_VIDEO_CFG`. If `src/data/autoexec.cfg` is deleted, the button falls back to a config generated from the known values in `profile.ts`.
 
-The Crosshair and Viewmodel tabs, the crosshair preview and the sens tester all read `profile.ts`. When you change your crosshair in-game, update the numbers in `profile.crosshair`: the crosshair code and the crosshair lines of the download follow. (Only crosshair commands already in your `autoexec.cfg` are filled in; the build warns about missing ones.)
+The Crosshair and Viewmodel tabs, the crosshair preview and the sens tester all read `profile.ts`. When you change your crosshair, viewmodel, sensitivity, binds or brightness in-game, update `profile.ts` too. For `profile.crosshair`: the crosshair code and the crosshair lines of the download follow. (Only crosshair commands already in your `autoexec.cfg` are filled in; the build warns about missing ones.)
 
 **Video settings** come straight from your game's own file. Copy
 `C:\Program Files (x86)\Steam\userdata\<your-id>\730\local\cfg\cs2_video.txt` over
@@ -65,8 +65,10 @@ The **crosshair preview** redraws itself from `length`, `gap`, `thickness`, `col
 ### Wordmark and headings
 - `handle` is the site name. `handleAccent` is the end of it drawn in red in the wordmark (`"1x"` → metron**1x**); leave it out for a plain wordmark.
 - `tagline` is the start of the page description. On the first screen only screen readers and search engines get it.
-- `intro` is one plain line that says what the site has, also for screen readers and search engines only: the first screen shows just the art, with the name on its wooden sign.
+- `intro` is one plain line that says what the site has, also for screen readers and search engines only.
+- `cue` is the small line at the bottom of the first screen, under the scroll icon. Leave it out and it says "Scroll".
 - `settingsLede` is the line under the Settings heading.
+- `settingsUpdated` is the date under it, shown as month and year. `npm run sync-cfg` sets it to today when one of your files changed.
 
 ### Add a video
 Paste the 11-character ID from the YouTube URL:
@@ -100,11 +102,11 @@ The home page is one normally scrolling page: Home → Settings → Gear → Vid
 - **Settings:** your sensitivity, DPI, eDPI and resolution are shown large above the tabs (unknown ones are left out). The Crosshair tab shows the crosshair at actual size and zoomed in, on the map you pick.
 - **Nav:** a fixed bar with Settings, Gear, Videos and the Sens tester (the tester link is hidden on touch screens, since it needs a mouse). The link for the section you're reading is underlined. Links like `/#gear` open at that section.
 - **Scrolling:** one turn of the mouse wheel (or trackpad scroll) on the first screen glides to the next section (with animations turned off in the OS, the section fades in instead). After that the page scrolls normally. The code is in [`src/components/Intro.astro`](src/components/Intro.astro).
-- **Background:** the art fills the first screen, then gives way to a plain night sky (see [The background scene](#the-background-scene)).
+- **Background:** the art fills the first screen, then gives way to a night sky with a faint trace of the art behind it. The button in the bottom right corner of the first screen pauses the motion, and the choice is remembered (see [The background scene](#the-background-scene)).
 
 ## Sensitivity tester (`/sens`)
 
-A full-window app where anyone can aim around a 3D room with their CS2 sensitivity, 1-to-1. It's linked from the nav, the first screen and the **Mouse** tab in Settings (on phones that tab says "Available on desktop" instead). The settings panel opens over the room; **Go** (or Enter) enters fullscreen and captures the mouse; **Esc** brings the settings back. Phones and tablets see a picture of the room (`src/assets/sens-room.png`) and a button to copy the link instead of the form. On Chrome and Edge you stay in fullscreen while you adjust; holding Esc leaves fullscreen.
+A full-window app where anyone can aim around a 3D room with their CS2 sensitivity, 1-to-1. It's linked from the nav and from a banner between Settings and Gear (on phones the banner has a button to copy the link instead). If your crosshair is too dark to see in the room, the tester draws it white. The settings panel opens over the room; **Go** (or Enter) enters fullscreen and captures the mouse; **Esc** brings the settings back. Phones and tablets see a picture of the room (`src/assets/sens-room.png`) and a button to copy the link instead of the form. On Chrome and Edge you stay in fullscreen while you adjust; holding Esc leaves fullscreen.
 
 There are two modes:
 

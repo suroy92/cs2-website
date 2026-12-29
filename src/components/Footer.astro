@@ -136,12 +136,17 @@ const HOVER: Partial<Record<LinkKey, string>> = {
     color: var(--text-muted);
   }
 
+  @media (pointer: coarse) {
+    .ft__link { min-height: 44px; } /* easier to tap */
+    .ft__stack { gap: 0; }
+  }
+
   /* Phones / small tablets: links wrap into rows, copyright underneath */
   @media (max-width: 767px) {
     .ft__inner { flex-direction: column-reverse; align-items: stretch; gap: 14px; }
     .ft__brand { justify-content: center; }
     .ft__handle { display: none; } /* the copyright line already names the site */
     .ft__col, .ft__stack { display: contents; }
-    .ft__links { justify-content: center; gap: 4px 6px; }
+    .ft__links { justify-content: center; gap: 0 6px; }
   }
 </style>

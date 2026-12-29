@@ -25,7 +25,9 @@ export const profile: Profile = {
   tagline: "Programmer by day, clip farmer by night",
   // one plain line about the site, for screen readers and search engines
   intro: "Everything I play CS2 with, from crosshair to mousepad.",
-  settingsLede: "Exactly what I run. Copy what you like.", // under the Settings heading
+  cue: "CS2 settings, crosshair and gear", // the small line at the bottom of the first screen
+  settingsLede: "CS veteran since 2002. Exactly what I run, so copy what you like.", // under the Settings heading
+  settingsUpdated: "2026-12-29", // "Updated December 2026" under it; npm run sync-cfg sets it when your files changed
   avatar: avatarImg, // src/assets/avatar.png (resized + converted to AVIF/WebP at build time)
 
   // A list = several accounts. The first is the main one; the rest are marked "alt".
@@ -67,22 +69,21 @@ export const profile: Profile = {
     gap: 2, // cl_crosshair_gap
     outline: false, // cl_crosshair_drawoutline 0
     dot: false, // cl_crosshairdot 0
-    color: "#00FF00", // cl_crosshaircolor_r/g/b 0 255 0
+    color: "#000000", // cl_crosshaircolor_r/g/b 0 0 0
     alpha: 255, // cl_crosshaircolor_a 255
     tStyle: false, // cl_crosshair_t 0
     followRecoil: false, // cl_crosshair_recoil 0
     sniperWidth: 3, // cl_crosshair_sniper_width 3
   },
 
-  // TODO — these are unconfirmed. The whole tab stays hidden while
-  // `todo: true` is set. Fix the numbers, then delete that line.
-  viewmodel: { fov: 68, offsetX: 2.5, offsetY: 0, offsetZ: -1.5, presetPos: 3, todo: true },
+  // The viewmodel_* commands in autoexec.cfg. The sens tester's pistol follows them too.
+  viewmodel: { fov: 65, offsetX: 2.5, offsetY: 2, offsetZ: -2, presetPos: 2, leftHanded: false },
 
   // Most of the Video tab is read from src/data/cs2_video.txt — copy your
   // Steam/userdata/<id>/730/local/cfg/cs2_video.txt over it to update.
   // These Video-menu settings aren't stored in that file:
   video: {
-    brightness: "93%", // in-game Brightness %, e.g. "93%"
+    brightness: "83%", // in-game Brightness %: r_fullscreen_gamma 2.5 (2 is 100%, 3 is 67%)
     boostPlayerContrast: true,
     scalingMode: "Stretched", // GPU driver setting: "Stretched", "Black bars" or "Native"
     maxFps: 0, // fps_max from autoexec — 0 = unlimited
@@ -90,7 +91,11 @@ export const profile: Profile = {
 
   launchOptions: "-fullscreen +exec autoexec.cfg -allow_third_party_software",
 
-  binds: [{ action: "Jump throw", key: "TODO" }],
+  binds: [
+    { action: "Jump", key: "Scroll down" },
+    { action: "Switch weapon hand", key: "Mouse 4" },
+    { action: "Crosshair black / white", key: "H" },
+  ],
 
   gear: [
     { category: "Mouse", name: "ATK Blazing Sky F1 V3", note: "Wireless", url: "https://www.genesispc.in/products/atk-blazing-sky-f1-v3-series-esports-wireless-mouse?variant=67887531229237" },
@@ -119,5 +124,9 @@ export const profile: Profile = {
 
   // Paste the 11-character ID from a YouTube URL:
   // https://www.youtube.com/watch?v=dQw4w9WgXcQ  →  id: "dQw4w9WgXcQ"
-  videos: [{ id: "l1YJ57VC6X8", title: "Mirage or Inferno? Pick your cleanest shot", description: "" }],
+  videos: [
+    { id: "l1YJ57VC6X8", title: "Mirage or Inferno? Pick your cleanest shot", description: "38 seconds. Which one wins?" },
+    { id: "X7B2ndoxq2E", title: "CS2 highlights", description: "Three minutes of clips." },
+    { id: "PM_4l86SzqU", title: "First ace in CS2", description: "All five, in 35 seconds." },
+  ],
 };

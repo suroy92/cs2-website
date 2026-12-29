@@ -6,8 +6,8 @@
  */
 import type { LinkKey, Profile } from "./types";
 import { VIDEO_SETTINGS, parseKeyValues, type VideoValue } from "./video";
-import { eDPI as calcEDPI, SCALING_BY_MODE, type Scaling } from "./sens";
-import type { CrosshairLook } from "./crosshair";
+import { eDPI as calcEDPI, cm360, aspectLabel, SCALING_BY_MODE, type Scaling } from "./sens";
+import { hexToRgb, type CrosshairLook } from "./crosshair";
 import { crosshairShareCode } from "./crosshair-code";
 import { autoexecFor } from "./autoexec";
 import { knownStr, knownNum, anyNum, knownBool } from "./known";
@@ -62,6 +62,8 @@ export interface Tab {
   groups: RowGroup[];
   /** the Launch Options tab's command line */
   code?: string;
+  /** what its options do, for the ones in LAUNCH_NOTES */
+  notes?: { option: string; note: string }[];
 }
 
 export interface Link {
@@ -97,6 +99,14 @@ const LINK_META: Record<LinkKey, { label: string }> = {
   discord: { label: "Discord" },
 };
 
+/** What each launch option does, in plain words. Options that aren't here are shown without a note. */
+const LAUNCH_NOTES: Record<string, string> = {
+  "-fullscreen": "Starts the game in fullscreen.",
+  "+exec autoexec.cfg": "Runs autoexec.cfg every time the game starts.",
+  "-allow_third_party_software":
+    "Lets tools that CS2 normally blocks, such as recorders and overlays, work with the game. It may lower your Trust Factor, so leave it out if you don't need it.",
+};
+
 /* ---------- the content ---------- */
 
 export interface ContentInput {
@@ -120,7 +130,14 @@ export function buildContent(input: ContentInput) {
 
   const tagline: string | null = strText(profile.tagline) ?? null;
   const introLine: string | null = strText(profile.intro) ?? null;
+  const cueLine: string | null = strText(profile.cue) ?? null;
   const settingsLede: string | null = strText(profile.settingsLede) ?? null;
+
+  /** When the settings last changed; null without a valid date. */
+  const settingsUpdated: string | null =
+    /^\d{4}-\d\d-\d\d$/.test(profile.settingsUpdated ?? "") && !Number.isNaN(Date.parse(profile.settingsUpdated!))
+      ? profile.settingsUpdated!
+      : null;
 
   /** The handle split for the wordmark: "metron1x" → "metron" + red "1x" (from profile.handleAccent). */
   const wordmark = (() => {
@@ -148,10 +165,11 @@ export function buildContent(input: ContentInput) {
   /* ---------- settings tabs ---------- */
 
   const mouseRows = rows([
+    // first what the big numbers above the tabs don't say (eDPI is only up there)
+    ["Polling rate", pollingRate !== null ? `${pollingRate} Hz` : undefined],
+    ["cm / 360°", dpi !== null && sensitivity !== null ? `${cm360(dpi, sensitivity).toFixed(1)} cm` : undefined],
     ["DPI", dpi !== null ? fmtNum(dpi) : undefined],
     ["Sensitivity", sensitivity !== null ? fmtNum(sensitivity) : undefined],
-    ["Polling rate", pollingRate !== null ? `${pollingRate} Hz` : undefined],
-    ["eDPI", eDPI !== null ? fmtNum(eDPI) : undefined],
   ]);
 
   const xh = profile.crosshair;
@@ -202,6 +220,12 @@ export function buildContent(input: ContentInput) {
         }
       : null;
 
+  /** The same for the sens tester's dark room, where a dark crosshair can't be seen: white instead. */
+  const roomCrosshair: CrosshairLook | null = (() => {
+    const rgb = crosshairLook && hexToRgb(crosshairLook.color);
+    return rgb && Math.max(...rgb) < 96 ? { ...crosshairLook!, color: "#FFFFFF" } : crosshairLook;
+  })();
+
   /** Your in-game resolution (cs2_video.txt); null when the file doesn't say. */
   const gameResolution = (() => {
     const [w, h] = [Number(videoCfg["setting.defaultres"]), Number(videoCfg["setting.defaultresheight"])];
@@ -240,6 +264,13 @@ export function buildContent(input: ContentInput) {
   const maxFps = anyNum(video.maxFps) ? video.maxFps : undefined;
   const scalingMode = video.scalingMode && video.scalingMode in SCALING_BY_MODE ? video.scalingMode : undefined;
 
+  /** CS2 calls every narrow shape "Normal 4:3": when the resolution is another shape, say which. */
+  const aspectRatio = (() => {
+    const inGame = strText(fromFile("Aspect Ratio"));
+    const actual = gameResolution && aspectLabel(gameResolution.w, gameResolution.h);
+    return inGame && actual && !inGame.endsWith(actual) ? `${actual} (${inGame} in CS2)` : inGame;
+  })();
+
   const videoGroups: RowGroup[] = [
     {
       title: "Display",
@@ -248,7 +279,7 @@ export function buildContent(input: ContentInput) {
         ["Scaling Mode (GPU driver)", scalingMode],
         ["Refresh Rate", fromFile("Refresh Rate")],
         ["Max FPS (fps_max)", maxFps === undefined ? undefined : maxFps === 0 ? "Unlimited" : fmtNum(maxFps)],
-        ["Aspect Ratio", fromFile("Aspect Ratio")],
+        ["Aspect Ratio", aspectRatio],
         ["Display Mode", fromFile("Display Mode")],
         ["Brightness", strText(video.brightness)],
       ]),
@@ -282,6 +313,10 @@ export function buildContent(input: ContentInput) {
 
   const launchOptions: string | null = knownStr(profile.launchOptions) ? profile.launchOptions.trim() : null;
 
+  const launchNotes = Object.entries(LAUNCH_NOTES)
+    .filter(([option]) => ` ${launchOptions ?? ""} `.replace(/\s+/g, " ").includes(` ${option} `))
+    .map(([option, note]) => ({ option, note }));
+
   /** Tabs in display order. Empty tabs are dropped. */
   const tabs: Tab[] = (
     [
@@ -289,7 +324,7 @@ export function buildContent(input: ContentInput) {
       { id: "mouse", label: "Mouse", groups: [{ rows: mouseRows }] },
       { id: "viewmodel", label: "Viewmodel", groups: [{ rows: viewmodelRows }] },
       { id: "video", label: "Video", groups: videoGroups },
-      { id: "launch", label: "Launch", groups: [], code: launchOptions ?? undefined },
+      { id: "launch", label: "Launch", groups: [], code: launchOptions ?? undefined, notes: launchNotes },
       { id: "binds", label: "Binds", groups: [{ rows: bindRows }] },
     ] satisfies Tab[]
   )
@@ -364,11 +399,14 @@ export function buildContent(input: ContentInput) {
     siteBase,
     tagline,
     introLine,
+    cueLine,
     settingsLede,
+    settingsUpdated,
     wordmark,
     dpi,
     sensitivity,
     crosshairLook,
+    roomCrosshair,
     crosshairCode,
     viewmodel,
     keyStats,

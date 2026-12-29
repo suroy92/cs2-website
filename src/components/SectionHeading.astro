@@ -4,17 +4,22 @@ interface Props {
   id: string;
   title: string;
   lede?: string;
+  /** "YYYY-MM-DD": adds "Updated <month year>" */
+  updated?: string;
 }
-const { id, title, lede } = Astro.props;
+const { id, title, lede, updated } = Astro.props;
+const month = updated && new Date(updated).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 ---
 
 <header class="sh">
   <h2 id={id} class="sh__title display">{title}</h2>
   {lede && <p class="sh__lede muted">{lede}</p>}
+  {month && <p class="sh__date muted">Updated <time datetime={updated}>{month}</time></p>}
 </header>
 
 <style>
   .sh { margin-bottom: clamp(24px, 3.5vw, 40px); }
   .sh__title { font-size: clamp(2.25rem, 5vw, 3.25rem); }
   .sh__lede { margin-top: 12px; max-width: 56ch; font-size: 1.0625rem; }
+  .sh__date { margin-top: 4px; font-size: 0.875rem; }
 </style>

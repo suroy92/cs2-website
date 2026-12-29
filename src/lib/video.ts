@@ -75,7 +75,7 @@ export const VIDEO_SETTINGS: VideoSetting[] = [
     read: (c) => {
       const n = Number(setting(c, "refreshrate_numerator"));
       const d = Number(setting(c, "refreshrate_denominator") ?? 1);
-      return n > 0 && d > 0 ? `${Math.round(n / d)}Hz` : undefined;
+      return n > 0 && d > 0 ? `${Math.round(n / d)} Hz` : undefined;
     },
   },
 

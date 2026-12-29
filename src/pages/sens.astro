@@ -29,7 +29,7 @@ import Crosshair from "../components/Crosshair.astro";
 import Nav from "../components/Nav.astro";
 import { Image } from "astro:assets";
 import roomPreview from "../assets/sens-room.png";
-import { profile, dpi, sensitivity, scaling, crosshairLook, viewmodel, wordmark, navItems, siteBase, gameResolution } from "../lib/site";
+import { profile, dpi, sensitivity, scaling, roomCrosshair, viewmodel, wordmark, navItems, siteBase, gameResolution } from "../lib/site";
 
 // Pistol placement: profile.viewmodel, or CS2's defaults while it's unknown (viewmodel.todo).
 const pistolPlacement = viewmodel ?? { fov: 68, x: 1, y: 1, z: -1, left: false };
@@ -64,7 +64,7 @@ const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
     <div class="app__view" data-view>
       <canvas class="app__canvas" data-canvas></canvas>
       {/* sized to the game's pixels, and stretched with the image, by the script */}
-      {crosshairLook && <Crosshair class="app__xh" look={crosshairLook} data-xh preserveAspectRatio="none" aria-hidden="true" />}
+      {roomCrosshair && <Crosshair class="app__xh" look={roomCrosshair} data-xh preserveAspectRatio="none" aria-hidden="true" />}
       <span class="app__hit" data-hit aria-hidden="true"></span>
     </div>
 
@@ -618,14 +618,21 @@ const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
     flex-wrap: wrap;
     align-items: center;
     gap: 12px 20px;
-    margin-top: 20px;
+    margin-top: 10px;
+    padding-block: 10px;
+    /* on short windows it stays at the bottom edge until its own place scrolls into view */
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: rgb(20, 18, 52);
+    box-shadow: 0 -10px 10px rgb(20, 18, 52); /* the rows above fade out under it */
   }
   .app__go-row[hidden] { display: none; }
   .app__status { flex: 1 1 100%; font-size: 0.875rem; color: var(--text-muted); }
   .app__status:empty { display: none; }
   .app__go { flex: 1; min-height: 52px; font-size: 1.0625rem; }
   .app__go:disabled { opacity: 0.6; cursor: wait; }
-  .app__tip { margin-top: 12px; font-size: 0.8125rem; color: var(--text-muted); }
+  .app__tip { margin-top: 2px; font-size: 0.8125rem; color: var(--text-muted); }
   .app__tip b { color: var(--cream); }
 </style>
 

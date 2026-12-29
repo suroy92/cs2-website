@@ -32,8 +32,29 @@ test("TODO, empty and invalid values are hidden", () => {
   assert.deepEqual(c.links.map((l) => [l.key, l.alt]), [["steam", false], ["steam", true], ["youtube", false]]);
 });
 test("mouse.todo hides a field, and eDPI with it; 0 means unknown", () => {
-  assert.deepEqual(labels(build({ mouse: { ...full.mouse, todo: ["dpi"] } }), "mouse"), ["Sensitivity", "Polling rate"]);
-  assert.deepEqual(labels(build({ mouse: { ...full.mouse, sensitivity: 0 } }), "mouse"), ["DPI", "Polling rate"]);
+  assert.deepEqual(labels(build({ mouse: { ...full.mouse, todo: ["dpi"] } }), "mouse"), ["Polling rate", "Sensitivity"]);
+  assert.deepEqual(labels(build({ mouse: { ...full.mouse, sensitivity: 0 } }), "mouse"), ["Polling rate", "DPI"]);
+});
+test("the mouse tab has cm/360, and the video tab says when CS2's aspect name isn't the real one", () => {
+  const value = (video: string, id: string, label: string) =>
+    buildContent({ profile: full, video, base: "/" }).tabs.find((t) => t.id === id)?.groups.flatMap((g) => g.rows).find((r) => r.label === label)?.value;
+  const mode = '\n"setting.aspectratiomode" "0"\n"setting.refreshrate_numerator" "200"';
+  assert.equal(value(VIDEO, "mouse", "cm / 360°"), "47.2 cm");
+  assert.equal(value(VIDEO + mode, "video", "Aspect Ratio"), "5:4 (Normal 4:3 in CS2)");
+  assert.equal(value(VIDEO.replace("1024", "960") + mode, "video", "Aspect Ratio"), "Normal 4:3");
+  assert.equal(value(VIDEO + mode, "video", "Refresh Rate"), "200 Hz");
+});
+test("launch options are explained when known; the date must be valid", () => {
+  const notes = (launchOptions: string) => build({ launchOptions }).tabs.find((t) => t.id === "launch")?.notes?.map((n) => n.option);
+  assert.deepEqual(notes("-fullscreen  +exec autoexec.cfg -made_up"), ["-fullscreen", "+exec autoexec.cfg"]);
+  assert.deepEqual(notes("-fullscreen_x"), []);
+  assert.equal(build({ settingsUpdated: "2026-12-29" }).settingsUpdated, "2026-12-29");
+  assert.equal(build({ settingsUpdated: "soon" }).settingsUpdated, null);
+});
+test("a dark crosshair turns white in the tester's dark room only", () => {
+  const c = build({ crosshair: { ...full.crosshair, color: "#000000" } });
+  assert.deepEqual([c.crosshairLook?.color, c.roomCrosshair?.color], ["#000000", "#FFFFFF"]);
+  assert.equal(build().roomCrosshair?.color, "#00FF00");
 });
 test("viewmodel.todo and empty tabs drop out", () => {
   const c = build({ viewmodel: { ...full.viewmodel, todo: true }, launchOptions: "", binds: [] });

@@ -48,14 +48,11 @@ const linkTo = (url?: string) => (url ? { href: url, target: "_blank", rel: "noo
           <li>
             <Tag class:list={["gear__item", { "gear__item--link": g.url }]} {...linkTo(g.url)}>
               <span class="gear__cat"><Icon name={iconFor(g.category)} size={20} />{g.category}</span>
-              <span class:list={["gear__name", { display: big }]}>{g.name}</span>
+              <span class:list={["gear__name", { display: big }]}>
+                {g.name}{g.url && <span class="gear__arrow" aria-hidden="true"><Icon name="external" size={big ? 22 : 16} /></span>}
+              </span>
               {g.note && <span class="gear__note">{g.note}</span>}
-              {g.url && (
-                <>
-                  <span class="gear__arrow" aria-hidden="true"><Icon name="external" size={big ? 20 : 16} /></span>
-                  <span class="sr-only">(opens the store page in a new tab)</span>
-                </>
-              )}
+              {g.url && <span class="sr-only">(opens the store page in a new tab)</span>}
             </Tag>
           </li>
         );
@@ -92,17 +89,16 @@ const linkTo = (url?: string) => (url ? { href: url, target: "_blank", rel: "noo
     display: grid;
     justify-items: start;
     gap: 4px;
-    padding-right: 32px;
     color: inherit;
     text-decoration: none;
   }
   .gear__cat { display: flex; align-items: center; gap: 8px; font-size: 0.9375rem; color: var(--text-muted); }
   .gear__cat :global(svg) { color: var(--lilac); }
   .gear__name { font-size: 1.125rem; font-weight: 600; color: var(--cream); text-wrap: balance; transition: color var(--dur) var(--ease); }
-  .gear__name.display { margin-block: 6px 4px; font-size: clamp(2.5rem, 5.6vw, 4.75rem); font-weight: 800; line-height: 0.92; }
+  .gear__name.display { margin-block: 6px 4px; font-size: clamp(2rem, 3.6vw, 3rem); font-weight: 800; line-height: 0.92; }
   .gear__note { font-size: 0.9375rem; color: var(--text-muted); }
 
-  .gear__arrow { position: absolute; right: 0; top: 4px; color: var(--text-muted); transition: transform var(--dur) var(--ease), color var(--dur) var(--ease); }
+  .gear__arrow { display: inline-block; margin-left: 8px; vertical-align: middle; color: var(--text-muted); transition: transform var(--dur) var(--ease), color var(--dur) var(--ease); }
   .gear__item--link:hover .gear__name { color: #fff; }
   .gear__item--link:hover .gear__arrow,
   .gear__item--link:focus-visible .gear__arrow { color: var(--cream); transform: translate(2px, -2px); }

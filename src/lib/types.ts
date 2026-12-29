@@ -24,8 +24,12 @@ export interface Profile {
   tagline: string;
   /** says what the site offers; on the first screen for screen readers only */
   intro?: string;
+  /** the small line shown with the scroll cue on the first screen; "Scroll" without it */
+  cue?: string;
   /** the line under the Settings heading */
   settingsLede?: string;
+  /** when the settings last changed, "YYYY-MM-DD"; shown as month and year */
+  settingsUpdated?: string;
   /** an imported image (src/assets/…), or an image URL (used in search engines' profile data) */
   avatar: ImageMetadata | string;
   /** One URL, or a list for several accounts (first = main, the rest are labelled "alt"). Shown in the footer. */

@@ -1,9 +1,12 @@
 ---
 /**
  * Intro — first screen. The background scene is the intro: the name hangs in it
- * as a wooden sign (scene/Scene.astro), on every screen. So the words here are
- * for screen readers and search only, and all that shows is the scroll cue.
+ * as a wooden sign (scene/Scene.astro), on every screen. So the heading here is
+ * for screen readers and search only. What shows is the scroll cue, with a few
+ * words on what the site has, and a button that pauses the moving art.
  */
+import Icon from "./Icon.astro";
+
 interface Props {
   /** null: no tagline line */
   tagline: string | null;
@@ -11,10 +14,12 @@ interface Props {
   wordmark: { head: string; tail: string };
   /** the plain "what's here" line; none when null */
   line: string | null;
+  /** the words on the scroll cue; "Scroll" when null */
+  cue: string | null;
   /** where the scroll cue leads (the next page); no cue without one */
   next?: string;
 }
-const { tagline, wordmark, line, next } = Astro.props;
+const { tagline, wordmark, line, cue, next } = Astro.props;
 ---
 
 <section class="intro" id="top" data-intro aria-labelledby="intro-title">
@@ -27,9 +32,14 @@ const { tagline, wordmark, line, next } = Astro.props;
   {next && (
     <a class="intro__cue" href={next}>
       <span class="intro__mouse" aria-hidden="true"><span class="intro__wheel"></span></span>
-      <span class="intro__cue-label">Scroll</span>
+      <span class="intro__cue-label">{cue ?? "Scroll"}</span>
     </a>
   )}
+
+  <button class="intro__motion" type="button" aria-label="Pause background animation" aria-pressed="false" data-motion>
+    <Icon name="pause" size={18} class="intro__pause" />
+    <Icon name="play" size={18} class="intro__play" />
+  </button>
 </section>
 
 <style>
@@ -43,7 +53,7 @@ const { tagline, wordmark, line, next } = Astro.props;
   .intro__cue {
     position: absolute;
     left: 50%;
-    bottom: 16px;
+    bottom: 12px;
     transform: translateX(-50%);
     display: flex;
     flex-direction: column;
@@ -53,12 +63,12 @@ const { tagline, wordmark, line, next } = Astro.props;
     border-radius: 12px;
     color: var(--cream);
     text-decoration: none;
-    background: color-mix(in srgb, var(--bg-deep) 35%, transparent);
+    background: color-mix(in srgb, var(--bg-deep) 62%, transparent);
     transition: opacity var(--dur) var(--ease), visibility var(--dur);
   }
   /* only at the very top of the page (set by the script) */
   .intro__cue.is-gone { opacity: 0; visibility: hidden; }
-  .intro__cue:hover { background: color-mix(in srgb, var(--bg-deep) 60%, transparent); }
+  .intro__cue:hover { background: color-mix(in srgb, var(--bg-deep) 80%, transparent); }
   .intro__mouse {
     width: 22px;
     height: 34px;
@@ -75,7 +85,7 @@ const { tagline, wordmark, line, next } = Astro.props;
     background: var(--moon-red);
     animation: wheel 1.8s var(--ease) infinite;
   }
-  .intro__cue-label { font-size: 0.8125rem; font-weight: 500; }
+  .intro__cue-label { font-size: 0.875rem; font-weight: 500; line-height: 1.4; white-space: nowrap; }
   @keyframes wheel {
     0% { transform: translateY(0); opacity: 1; }
     70% { transform: translateY(10px); opacity: 0; }
@@ -84,18 +94,63 @@ const { tagline, wordmark, line, next } = Astro.props;
 
   /* tablets and shorter phones: on the bare rock beside the mask, not on top of the ramen */
   @media (min-aspect-ratio: 1/2) and (max-aspect-ratio: 4/5) {
-    .intro__cue { left: 70%; }
+    .intro__cue { left: min(70%, 100% - 136px); bottom: 68px; }
   }
-  /* Short landscape screens */
+  /* Short landscape screens: only the words */
   @media (orientation: landscape) and (max-height: 520px) {
-    .intro__cue { display: none; }
+    .intro__mouse { display: none; }
   }
+
+  /* ---------- Pause button ---------- */
+  .intro__motion {
+    position: absolute;
+    right: var(--gutter);
+    bottom: 12px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--bg-deep) 62%, transparent);
+    color: var(--cream);
+  }
+  .intro__motion:hover { background: color-mix(in srgb, var(--bg-deep) 80%, transparent); }
+  .intro__motion :global(.intro__play),
+  .intro__motion[aria-pressed="true"] :global(.intro__pause) { display: none; }
+  .intro__motion[aria-pressed="true"] :global(.intro__play) { display: block; }
+  .intro:has(.intro__motion[aria-pressed="true"]) .intro__wheel { animation-play-state: paused; }
+
   @media (prefers-reduced-motion: reduce) {
     .intro__wheel { animation: none; }
+    .intro__motion { display: none; } /* nothing moves */
   }
 </style>
 
 <script>
+  /* Pause / play the moving art. The scene's parts watch .is-paused; the choice is remembered. */
+  const motion = document.querySelector<HTMLButtonElement>("[data-motion]");
+  const scene = document.querySelector("[data-scene]");
+  if (motion && scene) {
+    const KEY = "motion-paused";
+    const setPaused = (paused: boolean) => {
+      scene.classList.toggle("is-paused", paused);
+      motion.setAttribute("aria-pressed", String(paused));
+    };
+    // storage can be blocked: the button still works, it just isn't remembered
+    try {
+      setPaused(localStorage.getItem(KEY) === "1");
+    } catch {}
+    motion.addEventListener("click", () => {
+      const paused = motion.getAttribute("aria-pressed") !== "true";
+      setPaused(paused);
+      try {
+        localStorage.setItem(KEY, paused ? "1" : "0");
+      } catch {}
+    });
+  }
+
   /* One scroll down from the first screen glides to the next section; from there
      on, scrolling is the browser's own. Wheel and trackpad only: touch, keys and
      the scrollbar are left alone. */

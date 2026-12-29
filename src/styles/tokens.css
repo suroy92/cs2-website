@@ -35,7 +35,7 @@
   --radius-sm: 8px;
   --gutter: 16px;
   --maxw: 1120px;
-  --section-y: clamp(56px, 8vw, 104px);
+  --section-y: clamp(56px, 5.5vw, 72px);
   --nav-h: 64px;
 
   /* Motion */

@@ -11,14 +11,15 @@
  * The site's name hangs from the roof as a wooden sign (scripts/make-sign.mjs).
  * It lives here, not in Intro.astro, so it stays on its roof while the page scrolls.
  *
- * The art belongs to the first screen: past it, a plain night sky covers it
- * once the intro has mostly scrolled away.
+ * The art belongs to the first screen: past it, a night sky covers it once the
+ * intro has mostly scrolled away. A faint trace of the art still shows through.
  *
  * What the parts (LivingArt, Wisps, Petals) get from here:
  *  - --px, --art-left, --art-top: one art pixel on screen, and where the art's
  *    top left corner is, so they can place things in art pixels.
  *  - .is-showing / .is-covered on the scene: whether the art can be seen.
  *    Neither is set until that is known.
+ *  - .is-paused on the scene: the visitor stopped the motion (the button in Intro.astro).
  */
 import { getSceneImages } from "./images";
 import { TALL, NARROW_LEFT, SIGN_BOX } from "../../lib/art.mjs";
@@ -35,7 +36,8 @@ const { wide, tall, width, height } = await getSceneImages();
 const measures = (name: "wide" | "tall", [w, h]: number[]) =>
   Object.entries({ w, h, "sign-x": SIGN_BOX[name].left, "sign-y": SIGN_BOX[name].top, "sign-w": SIGN_BOX[name].width })
     .map(([key, value]) => `--${name}-${key}:${value}`);
-const vars = [...measures("wide", wideMaps.art), ...measures("tall", tallMaps.art), `--narrow-left:${NARROW_LEFT}`].join(";");
+const vars = [...measures("wide", wideMaps.art), ...measures("tall", tallMaps.art), `--narrow-left:${NARROW_LEFT}`,
+  `--wide-tiny:url("${wide.tiny}")`, `--tall-tiny:url("${tall.tiny}")`].join(";");
 ---
 
 <div class="bg" aria-hidden="true" data-scene style={vars}>
@@ -69,6 +71,7 @@ const vars = [...measures("wide", wideMaps.art), ...measures("tall", tallMaps.ar
     overflow: hidden;
     background: var(--bg-deep);
     pointer-events: none;
+    --tiny: var(--wide-tiny);
     --aw: var(--wide-w);
     --ah: var(--wide-h);
     --sign-x: var(--wide-sign-x);
@@ -87,9 +90,12 @@ const vars = [...measures("wide", wideMaps.art), ...measures("tall", tallMaps.ar
     height: 100%;
     object-fit: cover;
     object-position: var(--art-left) var(--art-top);
+    /* the blurry copy, in the same place, until the art has loaded over it */
+    background: var(--tiny) var(--art-left) var(--art-top) / calc(var(--aw) * var(--px)) calc(var(--ah) * var(--px)) no-repeat;
   }
   @media (max-aspect-ratio: 4/5) {
     .bg {
+      --tiny: var(--tall-tiny);
       --aw: var(--tall-w);
       --ah: var(--tall-h);
       --sign-x: var(--tall-sign-x);
@@ -126,7 +132,7 @@ const vars = [...measures("wide", wideMaps.art), ...measures("tall", tallMaps.ar
     opacity: 0;
     transition: opacity 700ms var(--ease);
   }
-  .bg.is-covered .bg__veil { opacity: 1; }
+  .bg.is-covered .bg__veil { opacity: 0.95; } /* lower shows more of the art, but makes text harder to read */
 </style>
 
 <script>

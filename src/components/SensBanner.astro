@@ -1,0 +1,43 @@
+---
+/**
+ * The way to the sensitivity tester, between Settings and Gear: a picture of
+ * its room, one line and a button. Touch screens get a button to copy the
+ * link instead, since the tester needs a mouse.
+ */
+import { Image } from "astro:assets";
+import Button from "./Button.astro";
+import room from "../assets/sens-room.png";
+import { siteBase } from "../lib/site";
+
+const href = `${siteBase}sens`;
+const url = new URL(href, Astro.site).href;
+---
+
+<section class="container" aria-labelledby="sens-title">
+  <div class="sb card">
+    <Image class="sb__img" src={room} alt="" widths={[480, 800, 1200]} sizes="(max-width: 767px) 100vw, 480px" />
+    <div class="sb__body">
+      <h2 id="sens-title" class="sb__title display">Find your sensitivity</h2>
+      <p class="sb__text">Aim with your own CS2 sens, 1-to-1 in the browser, or let 7 quick A/B rounds find your best one.</p>
+      <Button class="sb__open" variant="primary" icon="target" label="Open the sens tester" href={href} />
+      <Button class="sb__copy" icon="copy" label="Copy link for your PC" data-copy={url} data-copy-msg="Link copied" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .sb { display: grid; overflow: hidden; }
+  .sb__img { width: 100%; height: 160px; object-fit: cover; }
+  .sb__body { display: grid; justify-items: start; align-content: center; gap: 12px; padding: clamp(20px, 3vw, 32px); }
+  .sb__title { font-size: clamp(1.75rem, 3vw, 2.5rem); }
+  .sb__text { max-width: 52ch; color: var(--text); }
+  @media (min-width: 768px) {
+    .sb { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+    .sb__img { height: 100%; min-height: 220px; max-height: 260px; }
+  }
+  .sb :global(.sb__copy) { display: none; }
+  @media (hover: none) and (pointer: coarse) {
+    .sb :global(.sb__open) { display: none; }
+    .sb :global(.sb__copy) { display: inline-flex; }
+  }
+</style>

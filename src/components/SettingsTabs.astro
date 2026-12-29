@@ -8,7 +8,6 @@ import Button from "./Button.astro";
 import CrosshairPreview from "./CrosshairPreview.astro";
 import SectionHeading from "./SectionHeading.astro";
 import KeyValueList from "./KeyValueList.astro";
-import { siteBase } from "../lib/site";
 import type { Tab } from "../lib/content";
 import type { CrosshairLook } from "../lib/crosshair";
 
@@ -16,6 +15,8 @@ interface Props {
   tabs: Tab[];
   /** the line under the heading; none when null */
   lede: string | null;
+  /** when the settings last changed, "YYYY-MM-DD"; null: not shown */
+  updated: string | null;
   /** the headline numbers shown large above the tabs */
   stats: { label: string; value: string }[];
   /** null: a crosshair value the preview needs is unknown, so no preview */
@@ -24,8 +25,7 @@ interface Props {
   /** autoexec.cfg contents (lib/content.ts), base64-encoded */
   autoexec: string;
 }
-const { tabs, lede, stats, crosshair, crosshairCode, autoexec } = Astro.props;
-const sensHref = `${siteBase}sens`;
+const { tabs, lede, updated, stats, crosshair, crosshairCode, autoexec } = Astro.props;
 
 /** Launch options → wrap-safe groups: each option stays with its value,
  *  e.g. "-fullscreen", "+exec autoexec.cfg", "-allow_third_party_software". */
@@ -46,7 +46,7 @@ const launchGroups = (s: string): string[] => {
 
 <section class="section section--tint" id="settings" aria-labelledby="settings-title">
   <div class="container">
-    <SectionHeading id="settings-title" title="Settings" lede={lede ?? undefined} />
+    <SectionHeading id="settings-title" title="Settings" lede={lede ?? undefined} updated={updated ?? undefined} />
 
     {stats.length > 0 && (
       <dl class="ks">
@@ -96,6 +96,12 @@ const launchGroups = (s: string): string[] => {
                       <Button slot="action" class="st__xh-copy" variant="primary" size="sm" icon="copy" label="Copy crosshair code" data-copy={crosshairCode} data-copy-msg="Crosshair code copied" />
                     )}
                   </CrosshairPreview>
+                  {crosshairCode && (
+                    <p class="st__help">
+                      To use the code in CS2, open Settings → Game → Crosshair → Share or Import and paste it. It replaces
+                      your crosshair, so copy your own code first.
+                    </p>
+                  )}
                 </div>
               )}
               <div class="st__groups st__groups--xh">
@@ -108,28 +114,32 @@ const launchGroups = (s: string): string[] => {
               </div>
             </div>
           ) : t.id === "launch" && t.code ? (
+            <>
             <div class="codeblock">
               <pre><code>{launchGroups(t.code).map((g, i) => (<>{i > 0 && " "}<span class="codeblock__tok">{g}</span></>))}</code></pre>
               <Button class="codeblock__copy" size="sm" icon="copy" label="Copy" data-copy={t.code} data-copy-msg="Launch options copied" />
             </div>
-          ) : (
-            <>
-              <div class="st__groups">
-                {t.groups.map((g) => (
-                  <section class="st__group">
-                    {g.title && <h3 class="st__group-title">{g.title}</h3>}
-                    <KeyValueList rows={g.rows} />
-                  </section>
+            <p class="st__help st__help--launch">In Steam, right-click Counter-Strike 2 → Properties → Launch Options, and paste them there.</p>
+            {!!t.notes?.length && (
+              <dl class="st__notes">
+                {t.notes.map((n) => (
+                  <div>
+                    <dt><code>{n.option}</code></dt>
+                    <dd>{n.note}</dd>
+                  </div>
                 ))}
-              </div>
-              {t.id === "mouse" && (
-                <div class="st__cta">
-                  <p>Find your ideal sensitivity: test any CS2 sens 1-to-1 in your browser.</p>
-                  <Button class="st__cta-btn" variant="primary" size="sm" icon="mouse" label="Open sensitivity tester" href={sensHref} />
-                  <span class="st__cta-mobile">Available on desktop</span>
-                </div>
-              )}
+              </dl>
+            )}
             </>
+          ) : (
+            <div class="st__groups">
+              {t.groups.map((g) => (
+                <section class="st__group">
+                  {g.title && <h3 class="st__group-title">{g.title}</h3>}
+                  <KeyValueList rows={g.rows} />
+                </section>
+              ))}
+            </div>
           )}
         </div>
       ))}
@@ -137,6 +147,14 @@ const launchGroups = (s: string): string[] => {
       <div class="st__foot">
         <Button size="sm" icon="download" label="Download autoexec.cfg" data-autoexec={autoexec} data-filename="autoexec.cfg" />
       </div>
+      <details class="st__how">
+        <summary>How to use autoexec.cfg</summary>
+        <ol>
+          <li>Back up your own <code>autoexec.cfg</code> if you have one. Mine also changes your sensitivity, binds, viewmodel, sound, HUD and network settings.</li>
+          <li>Put the file in <code>Counter-Strike Global Offensive\game\csgo\cfg</code>, inside your Steam library's <code>steamapps\common</code> folder.</li>
+          <li>Add <code>+exec autoexec.cfg</code> to your launch options and restart CS2.</li>
+        </ol>
+      </details>
     </div>
   </div>
 </section>
@@ -169,12 +187,14 @@ const launchGroups = (s: string): string[] => {
   }
   .st__tablist-wrap { grid-column: 1; grid-row: 1; }
   .st__foot { grid-column: 2; grid-row: 1; }
-  .st__panel { grid-column: 1 / -1; grid-row: 2; align-self: start; }
+  .st__how { grid-column: 1 / -1; grid-row: 2; }
+  .st__panel { grid-column: 1 / -1; grid-row: 3; align-self: start; }
   /* phones: not enough room beside the tabs, so the button gets its own row under them */
   @media (max-width: 639px) {
     .st__tablist-wrap { grid-column: 1 / -1; }
-    .st__foot { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
-    .st__panel { grid-row: 3; }
+    .st__foot { grid-column: 1 / -1; grid-row: 2; }
+    .st__how { grid-row: 3; }
+    .st__panel { grid-row: 4; }
   }
 
   /* Tab list — scrolls horizontally on narrow screens instead of wrapping */
@@ -202,10 +222,10 @@ const launchGroups = (s: string): string[] => {
     white-space: nowrap;
     transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease);
   }
-  /* phones: four tabs fit side by side; more than that scroll */
+  /* phones: rows of three, so every tab is in sight */
   @media (max-width: 479px) {
-    .st__tablist { width: auto; min-width: max-content; gap: 2px; padding: 4px 0; }
-    .st__tab { flex: 1 0 auto; padding: 10px 9px; font-size: 0.875rem; }
+    .st__tablist { display: grid; grid-template-columns: repeat(3, 1fr); width: auto; gap: 2px; padding: 4px 0; }
+    .st__tab { padding: 10px 9px; font-size: 0.875rem; }
   }
   @media (max-width: 359px) {
     .st__tab { padding-inline: 6px; }
@@ -231,6 +251,10 @@ const launchGroups = (s: string): string[] => {
   }
   /* preview spans the card; the settings sit underneath in columns */
   .st__xh :global(.kv) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(20px, 3vw, 32px); }
+  /* phones: two columns are too narrow for the color code and "Follow recoil" */
+  @media (max-width: 479px) {
+    .st__groups--xh .st__group:not(:first-child) :global(.kv) { grid-template-columns: 1fr; }
+  }
   @media (min-width: 1024px) {
     /* Shape takes two of three columns; Color and Behavior stack in the third */
     .st__groups--xh { grid-template-columns: 2fr 1fr; column-gap: 32px; }
@@ -281,32 +305,17 @@ const launchGroups = (s: string): string[] => {
     .codeblock__copy { align-self: flex-end; }
   }
 
-  /* Mouse tab → sensitivity tester */
-  .st__cta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px 16px;
-    margin-top: 16px;
-    padding: 12px 14px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: color-mix(in srgb, var(--lilac) 7%, transparent);
-  }
-  .st__cta p { font-size: 0.9375rem; color: var(--cream); }
-  .st__cta-mobile {
-    display: none;
-    font-family: var(--font-value);
-    font-weight: 600;
-    font-size: 0.8125rem;
-    color: var(--text-muted);
-  }
-  /* touch-only devices: the tester needs a mouse */
-  @media (hover: none) and (pointer: coarse) {
-    .st__cta-btn { display: none; }
-    .st__cta-mobile { display: inline; }
-  }
+  /* Short instructions */
+  .st__help { font-size: 0.875rem; color: var(--text-muted); max-width: 80ch; }
+  .st__help--launch { margin-top: 12px; }
+  .st__how { padding: 0 clamp(16px, 3vw, 28px); font-size: 0.875rem; color: var(--text-muted); }
+  .st__how summary { width: fit-content; padding: 10px 0; cursor: pointer; font-weight: 500; }
+  .st__how summary:hover { color: var(--cream); }
+  .st__how ol { display: grid; gap: 6px; max-width: 80ch; padding: 0 0 8px 1.4em; list-style: decimal; }
+  .st__how code,
+  .st__notes code { font-family: var(--font-mono); font-size: 0.9375em; color: var(--cream); overflow-wrap: anywhere; }
+  .st__notes { margin: 20px 0 0; display: grid; gap: 12px; font-size: 0.9375rem; }
+  .st__notes dd { margin: 2px 0 0; max-width: 80ch; color: var(--text-muted); }
 
   .st__foot {
     display: flex;
@@ -314,7 +323,8 @@ const launchGroups = (s: string): string[] => {
     padding: 0 8px 0 12px;
   }
   @media (max-width: 639px) {
-    .st__foot { padding: 4px 4px 0; }
+    .st__foot { padding: 4px clamp(16px, 3vw, 28px) 0; }
+    .st__foot :global(.btn) { width: 100%; }
   }
 </style>
 

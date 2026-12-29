@@ -123,7 +123,8 @@ const blocks = (rows: Span[][]) => {
     82%, 100% { transform: translateX(calc(var(--travel) * var(--size))); opacity: 0; }
   }
   /* the night sky covers the art: no need to move */
-  :global(.is-covered) svg { animation-play-state: paused; }
+  :global(.is-covered) svg,
+  :global(.is-paused) svg { animation-play-state: paused; }
   @media (prefers-reduced-motion: reduce) {
     .wisps { display: none; }
   }

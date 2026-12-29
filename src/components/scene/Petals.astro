@@ -54,6 +54,8 @@ const petals = [
     opacity: var(--o);
     animation: sway var(--sw) ease-in-out infinite alternate;
   }
+  :global(.is-paused) .petal,
+  :global(.is-paused) .petal i { animation-play-state: paused; }
   @keyframes fall {
     from { transform: translate3d(0, -5vh, 0); }
     to { transform: translate3d(-12vw, 110vh, 0); }

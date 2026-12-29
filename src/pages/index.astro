@@ -9,6 +9,7 @@ import Nav from "../components/Nav.astro";
 import Intro from "../components/Intro.astro";
 import SettingsTabs from "../components/SettingsTabs.astro";
 import SectionHeading from "../components/SectionHeading.astro";
+import SensBanner from "../components/SensBanner.astro";
 import GearList from "../components/GearList.astro";
 import VideoCard from "../components/VideoCard.astro";
 import Footer from "../components/Footer.astro";
@@ -18,7 +19,9 @@ import {
   wordmark,
   tagline,
   introLine,
+  cueLine,
   settingsLede,
+  settingsUpdated,
   tabs,
   keyStats,
   crosshairLook,
@@ -45,6 +48,7 @@ const showVideos = videos.length > 0;
       tagline={tagline}
       wordmark={wordmark}
       line={introLine}
+      cue={cueLine}
       next={navItems.find((i) => i.href.startsWith("#"))?.href}
     />
 
@@ -52,12 +56,15 @@ const showVideos = videos.length > 0;
       <SettingsTabs
         tabs={tabs}
         lede={settingsLede}
+        updated={settingsUpdated}
         stats={keyStats}
         crosshair={crosshairLook}
         crosshairCode={crosshairCode}
         autoexec={getAutoexecBase64()}
       />
     )}
+
+    <SensBanner />
 
     {showGear && (
       <section class="section" id="gear" aria-labelledby="gear-title">

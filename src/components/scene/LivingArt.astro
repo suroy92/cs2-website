@@ -164,6 +164,7 @@ import tall from "../../assets/generated/art-maps-tall.json";
   const root = document.querySelector<HTMLElement>("[data-living]");
   const scene = root?.closest("[data-scene]");
   if (root && scene) {
+    const picture = scene.querySelector<HTMLImageElement>(".bg__art");
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     const tall = matchMedia(root.dataset.tall!);
     /** Per picture: downloads its maps. */
@@ -215,11 +216,16 @@ import tall from "../../assets/generated/art-maps-tall.json";
       for (const draw of visible) draw();
       tick++;
     };
-    const shown = () => !still.matches && !document.hidden && scene.classList.contains("is-showing");
+    const shown = () => !still.matches && !document.hidden && scene.classList.contains("is-showing") && !scene.classList.contains("is-paused");
     const update = async () => {
       if (!shown()) {
         clearInterval(timer);
         timer = 0;
+        return;
+      }
+      // the art itself comes first: nothing moves (or downloads) before it is there
+      if (picture && !picture.complete) {
+        picture.addEventListener("load", update, { once: true });
         return;
       }
       const art = tall.matches ? "tall" : "wide";
